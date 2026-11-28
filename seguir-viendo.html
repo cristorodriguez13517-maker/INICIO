@@ -284,7 +284,8 @@ document.addEventListener('keydown',e=>{
   if(isResume&&right)destination=remove;
   else if(isRemove&&left)destination=resume;
   else{
-   const next=list[i+(right?1:-1)];
+   const nextIndex=(i+(right?1:-1)+list.length)%list.length;
+   const next=list[nextIndex];
    if(next)destination=isResume?next.querySelector('.resume'):isRemove?next.querySelector('.remove'):next.querySelector('.poster-link');
   }
  }else if(down){
