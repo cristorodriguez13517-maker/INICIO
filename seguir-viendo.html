@@ -159,7 +159,9 @@ function abrirEnVLC(url){
  }else location.href=u.href;
 }
 async function handleContinueClick(event,item){
- if(item.player!=='VLC')return;
+ const repoItem=String(item.repo||'').toUpperCase();
+ const isAllDebrid=repoItem.startsWith('ALLDEBRID-')||item.player==='VLC';
+ if(!isAllDebrid)return;
  event.preventDefault();
  if(continueBusy)return;
  if(!item.magnetId||!item.filePath){alert('Este elemento no tiene guardados el identificador y el archivo de AllDebrid. Abre su ficha y vuelve a seleccionarlo para actualizar Seguir viendo.');return}
