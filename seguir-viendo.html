@@ -168,7 +168,15 @@ async function handleContinueClick(event,item){
  link.textContent='Preparando enlace…';
  try{
   const token=await obtenerTokenContinuar();
-  const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:item.kind||'movie',magnet_id:String(item.magnetId),file_path:String(item.filePath),token})});
+  const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
+  const catalogos={
+   'ALLDEBRID-PELICULAS':'peliculas',
+   'ALLDEBRID-SERIES':'series',
+   'ALLDEBRID-KIDS':'kids'
+  };
+  const catalogo=catalogos[repo];
+  if(!catalogo)throw new Error('No se reconoce el catálogo de este contenido. Abre su ficha y vuelve a intentarlo.');
+  const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({catalogo,tipo:item.kind||'movie',magnet_id:String(item.magnetId),file_path:String(item.filePath),token})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.url)throw new Error(result.error||'AllDebrid no ha podido generar el enlace directo.');
   abrirEnVLC(result.url);
