@@ -148,13 +148,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Compatibilidad con la llamada antigua de AllDebrid Películas/Kids.
-        @JavascriptInterface
-        fun play(url: String, title: String, logo: String) {
-            runOnUiThread {
-                if (isVlcRepo()) launchVlc(url)
-            }
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
