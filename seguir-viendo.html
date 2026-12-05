@@ -25,7 +25,7 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 .continue-episode-number{position:absolute;top:auto;bottom:7px;right:7px;left:auto;z-index:4;padding:4px 7px;border-radius:4px;background:rgba(0,0,0,.82);color:#fff;font-size:12px;font-weight:700;line-height:1;text-shadow:0 1px 2px #000;pointer-events:none}.player{position:absolute;top:7px;left:7px;width:29px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#b51226;color:#fff;box-shadow:0 1px 5px #0009}.player svg{display:block;width:20px;height:18px}.player.vlc{background:#fff}
 .info{padding:7px 1px 0}.title{font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{font-size:10px;color:#aaa;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.progress{height:4px;border-radius:5px;background:#393939;margin:7px 0 6px;overflow:hidden}.progress span{display:block;height:100%;background:#e50914}
+.progress{height:4px;border-radius:5px;background:#393939;margin:7px 0 4px;overflow:hidden}.progress span{display:block;height:100%;background:#e50914}.progress-label{font-size:10px;color:#aaa;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actions{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%}.actions a,.actions button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;border:0;border-radius:4px;padding:7px 11px;min-height:0;font-size:11px;line-height:1.2;font-weight:bold;cursor:pointer;outline:none;white-space:nowrap}
 .actions .remove{background:#292929;color:#ddd;text-align:center;white-space:nowrap}
 .actions a,.actions button{position:relative;transition:transform .14s ease,background-color .14s ease,box-shadow .14s ease}
@@ -72,6 +72,11 @@ const emptyState=document.getElementById('empty-state');
 function updateHero(item){heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';const poster=getPosterUrl(item);document.getElementById('header').style.backgroundImage=poster?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+poster.replace(/["\\]/g,'')+'")':'none'}
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(x))return[];let changed=false;for(const item of x){if(item&&item.player==='MPV'){item.player='VLC';changed=true}}if(changed)localStorage.setItem(KEY,JSON.stringify(x));return x}catch(e){return[]}}
 function save(items){localStorage.setItem(KEY,JSON.stringify(items))}
+function formatProgressTime(ms){
+ const seconds=Math.max(0,Math.floor(Number(ms||0)/1000));
+ const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60);
+ return hours?hours+' h '+String(minutes).padStart(2,'0')+' min':minutes+' min';
+}
 function getPosterUrl(item){
  const raw=item&&(item.poster||item.posterUrl||item.poster_url||item.poster_manual||item.posterPath||item.poster_path||item.image||item.imagen||item.thumbnail||item.thumb||item.cover)||'';
  if(!raw)return '';
@@ -245,13 +250,20 @@ function render(){
   }
   posterBox.append(badge);poster.append(posterBox);
   const info=document.createElement('div');info.className='info';
+  const percent=Math.max(0,Math.min(100,Number(item.percent)||0));
+  const progress=document.createElement('div');progress.className='progress';
+  const progressFill=document.createElement('span');progressFill.style.width=percent+'%';progress.append(progressFill);
+  const progressLabel=document.createElement('div');progressLabel.className='progress-label';
+  progressLabel.textContent=Number(item.durationMs)>0
+   ? Math.round(percent)+'% visto · quedan '+formatProgressTime(Math.max(0,Number(item.durationMs)-Number(item.positionMs||0)))
+   : 'Progreso pendiente de registrar';
   const actions=document.createElement('div');actions.className='actions';
   const link=document.createElement('a');link.className='resume';link.textContent='Continuar';
   link.href=getExternalPlaybackUrl(item);
   link.target=item.player==='VLC'?'_self':'_blank';
   if(item.player!=='VLC')link.rel='noopener';link.addEventListener('click',e=>handleContinueClick(e,item));
   const del=document.createElement('button');del.className='remove';del.textContent='Quitar';del.setAttribute('aria-label','Quitar '+(item.title||'contenido'));del.addEventListener('click',()=>{const identity=getSeriesIdentity(item);const next=read().filter(x=>identity?getSeriesIdentity(x)!==identity:String(x.id)!==String(item.id));save(next);render()});
-  actions.append(link,del);info.append(actions);card.append(poster,info);root.append(card);
+  actions.append(link,del);info.append(progress,progressLabel,actions);card.append(poster,info);root.append(card);
  });
 }
 function columns(){
