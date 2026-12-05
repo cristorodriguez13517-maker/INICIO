@@ -56,6 +56,7 @@ class MainActivity : Activity() {
         applySystemUiVisibility()
         setDeviceOrientation()
         webView = WebView(this)
+        webView.setBackgroundColor(Color.BLACK)
         setContentView(webView)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
