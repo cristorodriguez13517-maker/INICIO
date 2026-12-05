@@ -47,7 +47,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Oculta la barra de estado superior y deja la navegación inferior en negro.
+        // Oculta la barra superior y deja la navegación inferior en negro.
         window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applySystemUiVisibility() {
         window.decorView.systemUiVisibility = if (isTelevision()) {
-            // Android TV / Fire TV: oculta también la navegación para usar toda la pantalla.
+            // Android TV / Fire TV: pantalla completa inmersiva.
             (View.SYSTEM_UI_FLAG_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -86,9 +86,10 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         } else {
-            // Móviles y tablets: oculta la barra superior; conserva la navegación inferior negra.
+            // Móviles y tablets: el WebView ocupa también el espacio superior; navegación inferior negra visible.
             (View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
         }
     }
 
