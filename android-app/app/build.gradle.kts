@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.sharktv.launcher"
         minSdk = 23
-        targetSdk = 28
+        targetSdk = 31
         versionCode = 1
         versionName = "1.0"
     }
