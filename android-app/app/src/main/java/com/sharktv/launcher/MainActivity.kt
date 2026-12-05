@@ -86,8 +86,9 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         } else {
-            // Móviles y tablets: barra superior oculta y navegación inferior negra visible.
-            0
+            // Móviles y tablets: oculta la barra superior; conserva la navegación inferior negra.
+            (View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
         }
     }
 
