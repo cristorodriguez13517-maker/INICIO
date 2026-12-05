@@ -565,7 +565,7 @@ let currentIndex = -1;
    CONVERTIR RUTAS DE IMÁGENES
 ========================================= */
 
-function normalizarImagen(url) {
+function normalizarImagen(url, tamano = "w1280") {
 
   if (!url || typeof url !== "string") {
     return "";
@@ -585,11 +585,12 @@ function normalizarImagen(url) {
     url.startsWith("http://") ||
     url.startsWith("https://")
   ) {
-    return url;
+    // Reducir las imágenes de TMDB al tamaño adecuado para cada dispositivo.
+    return url.replace(/\/t\/p\/(original|w[0-9]+)/, "/t/p/" + tamano);
   }
 
   if (url.startsWith("/")) {
-    return "https://image.tmdb.org/t/p/original" + url;
+    return "https://image.tmdb.org/t/p/" + tamano + url;
   }
 
   return "";
@@ -663,10 +664,8 @@ async function cargarCatalogo(catalogo) {
 
   try {
 
-    const respuesta = await fetch(
-      catalogo.url + "?v=" + Date.now(),
-      { cache: "no-store" }
-    );
+    // Aprovechar la caché HTTP para no descargar el JSON en cada apertura.
+    const respuesta = await fetch(catalogo.url);
 
     if (!respuesta.ok) {
       throw new Error("HTTP " + respuesta.status);
@@ -682,13 +681,15 @@ async function cargarCatalogo(catalogo) {
         backdrop: normalizarImagen(
           item.backdrop ||
           item.backdrop_path ||
-          item.banner
+          item.banner,
+          "w1280"
         ),
 
         logo: normalizarImagen(
           item.logo ||
           item.logo_path ||
-          item.logo_url
+          item.logo_url,
+          "w500"
         ),
 
         fecha: obtenerFecha(item),
@@ -754,6 +755,7 @@ function precargarImagen(src) {
   return new Promise(resolve => {
 
     const img = new Image();
+    img.decoding = "async";
 
     img.onload = () => resolve(true);
     img.onerror = () => resolve(false);
@@ -863,39 +865,40 @@ async function iniciarSharkTV() {
 
   console.log("Cargando catálogo SHARKTV...");
 
-  const resultados = await Promise.all(
-    catalogos.map(cargarCatalogo)
-  );
+  // Cargar los catálogos uno a uno para no saturar Fire TV y
+  // televisores modestos con seis descargas y parseos simultáneos.
+  const claves = new Set();
+  let carruselIniciado = false;
 
-  // Unir todos los contenidos de Películas, Series y Kids.
-  banners = resultados.flat();
+  for (const catalogo of catalogos) {
+    const nuevos = await cargarCatalogo(catalogo);
 
-  // Eliminar contenidos duplicados.
-  banners = eliminarDuplicados(banners);
+    for (const item of nuevos) {
+      const clave = item.backdrop + "|" + item.logo;
+      if (!claves.has(clave)) {
+        claves.add(clave);
+        banners.push(item);
+      }
+    }
 
-  // Mezclar todo el catálogo sin priorizar novedades
-  // ni separar por categorías.
-  banners = mezclarAleatoriamente(banners);
+    // Mostrar el primer banner en cuanto llegue el primer catálogo.
+    if (!carruselIniciado && banners.length) {
+      banners = mezclarAleatoriamente(banners);
+      currentIndex = -1;
+      cambiarSlide();
+      setInterval(cambiarSlide, 8000);
+      carruselIniciado = true;
+    }
 
-  console.log(
-    "Total de banners aleatorios: " + banners.length
-  );
-
-  if (!banners.length) {
-    console.error(
-      "No se encontraron contenidos con banner y logo."
-    );
-    return;
+    // Ceder el hilo al navegador entre catálogos.
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
 
-  // Elegir una posición inicial aleatoria.
-  currentIndex = Math.floor(Math.random() * banners.length);
+  console.log("Total de banners cargados: " + banners.length);
 
-  // Mostrar el primer banner.
-  cambiarSlide();
-
-  // Cambiar de banner cada 5 segundos.
-  setInterval(cambiarSlide, 5000);
+  if (!banners.length) {
+    console.error("No se encontraron contenidos con banner y logo.");
+  }
 }
 
 
