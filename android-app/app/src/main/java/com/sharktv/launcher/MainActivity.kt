@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.graphics.Color
+import android.view.View
+import android.view.WindowManager
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -44,6 +47,13 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Oculta la barra de estado superior y deja la navegación inferior en negro.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        )
+        window.navigationBarColor = Color.BLACK
+        window.decorView.systemUiVisibility = 0
         setDeviceOrientation()
         webView = WebView(this)
         setContentView(webView)
