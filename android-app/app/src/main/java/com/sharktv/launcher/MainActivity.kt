@@ -17,6 +17,16 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val startUrl = "https://cristorodriguez13517-maker.github.io/INICIO/"
+    private val youtubeRepos = setOf("SERIES", "PELICULAS", "KIDS")
+    private val vlcRepos = setOf("ALLDEBRID-SERIES", "ALLDEBRID-PELICULAS", "ALLDEBRID-KIDS")
+
+    private fun currentRepo(): String {
+        val path = Uri.parse(if (::webView.isInitialized) webView.url ?: startUrl else startUrl).pathSegments
+        return path.firstOrNull().orEmpty().uppercase()
+    }
+
+    private fun isYoutubeRepo() = currentRepo() in youtubeRepos
+    private fun isVlcRepo() = currentRepo() in vlcRepos
 
     private fun isTelevision(): Boolean {
         val mode = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
@@ -56,7 +66,8 @@ class MainActivity : Activity() {
 
     private fun isYouTube(uri: Uri): Boolean {
         val host = (uri.host ?: "").lowercase()
-        return host == "youtu.be" || host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")
+        return host == "youtu.be" || host == "youtube.com" || host.endsWith(".youtube.com") ||
+            host == "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")
     }
 
     private fun handleUrl(raw: String): Boolean {
@@ -65,7 +76,8 @@ class MainActivity : Activity() {
             try {
                 val parsed = Intent.parseUri(raw, Intent.URI_INTENT_SCHEME)
                 val data = parsed.data
-                if (data != null && isYouTube(data)) launchYouTube(data)
+                if (data != null && isYouTube(data) && isYoutubeRepo()) launchYouTube(data)
+                else if (data != null && isYouTube(data)) return true
                 else {
                     parsed.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     startActivity(parsed)
@@ -77,7 +89,7 @@ class MainActivity : Activity() {
         }
         val uri = Uri.parse(raw)
         if (isYouTube(uri)) {
-            launchYouTube(uri)
+            if (isYoutubeRepo()) launchYouTube(uri)
             return true
         }
         if (uri.scheme == "http" || uri.scheme == "https") return false
@@ -106,24 +118,41 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun launchVlc(rawUrl: String) {
+        val uri = Uri.parse(rawUrl)
+        if (uri.scheme != "http" && uri.scheme != "https") {
+            Toast.makeText(this, "Enlace de vídeo no válido", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*").setPackage("org.videolan.vlc"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Instala VLC para reproducir este contenido", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "No se pudo abrir VLC", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     inner class SharkBridge {
         @JavascriptInterface
         fun openYoutube(url: String) {
-            runOnUiThread { launchYouTube(Uri.parse(url)) }
+            runOnUiThread {
+                if (isYoutubeRepo()) launchYouTube(Uri.parse(url))
+            }
         }
 
         @JavascriptInterface
         fun play(url: String) {
             runOnUiThread {
-                val uri = Uri.parse(url)
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("org.videolan.vlc"))
-                } catch (_: ActivityNotFoundException) {
-                    try { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                    catch (_: Exception) { Toast.makeText(this@MainActivity, "No se pudo abrir VLC", Toast.LENGTH_SHORT).show() }
-                } catch (_: Exception) {
-                    Toast.makeText(this@MainActivity, "Enlace no válido", Toast.LENGTH_SHORT).show()
-                }
+                if (isVlcRepo()) launchVlc(url)
+            }
+        }
+
+        // Compatibilidad con la llamada antigua de AllDebrid Películas/Kids.
+        @JavascriptInterface
+        fun play(url: String, title: String, logo: String) {
+            runOnUiThread {
+                if (isVlcRepo()) launchVlc(url)
             }
         }
     }
