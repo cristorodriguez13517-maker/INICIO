@@ -9,9 +9,7 @@ import android.net.Uri
 import android.graphics.Color
 import android.view.View
 import android.view.WindowManager
-import android.view.WindowInsets
 import android.os.Bundle
-import android.os.Build
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -49,18 +47,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dibuja la aplicación hasta el borde físico superior de la pantalla.
-        // La barra de navegación inferior permanece visible y negra.
+        // Oculta la barra superior y deja la navegación inferior en negro.
         window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         )
         window.navigationBarColor = Color.BLACK
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.hide(WindowInsets.Type.statusBars())
-            window.insetsController?.show(WindowInsets.Type.navigationBars())
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val attributes = window.attributes
             attributes.layoutInDisplayCutoutMode =
