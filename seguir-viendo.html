@@ -186,7 +186,20 @@ async function handleContinueClick(event,item){
   const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({catalogo,tipo:item.kind||'movie',magnet_id:String(item.magnetId),file_path:String(item.filePath),token})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.url)throw new Error(result.error||'AllDebrid no ha podido generar el enlace directo.');
-  abrirEnVLC(result.url);
+
+  // En la APK SHARKTV el enlace se entrega al reproductor Media3 integrado.
+  // No se lanza VLC ni se navega a una URL de descarga.
+  if(window.SharkAndroid&&typeof window.SharkAndroid.playWithProgress==='function'){
+   const poster=getPosterUrl(item);
+   const title=String(item.title||item.name||'SHARKTV');
+   const details=[item.genre||item.genres||'',item.ageRating||item.age||''].filter(Boolean).join(' | ');
+   window.SharkAndroid.playWithProgress(
+    String(result.url),title,poster,details,JSON.stringify(item)
+   );
+  }else{
+   // En navegador externo se conserva el comportamiento web anterior.
+   abrirEnVLC(result.url);
+  }
  }catch(error){
   console.error('SHARKTV Seguir viendo / AllDebrid:',error);
   alert(error.message||'No se pudo abrir el enlace directo en VLC.');
