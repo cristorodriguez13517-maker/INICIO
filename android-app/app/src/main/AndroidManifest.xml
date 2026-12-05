@@ -9,7 +9,7 @@
         android:roundIcon="@drawable/sharktv_logo"
         android:label="SHARKTV"
         android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.SharkTV">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
