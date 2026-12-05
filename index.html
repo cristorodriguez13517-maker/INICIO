@@ -565,7 +565,7 @@ let currentIndex = -1;
    CONVERTIR RUTAS DE IMÁGENES
 ========================================= */
 
-function normalizarImagen(url, tamano = "w1280") {
+function normalizarImagen(url, tamano = "original") {
 
   if (!url || typeof url !== "string") {
     return "";
@@ -682,14 +682,14 @@ async function cargarCatalogo(catalogo) {
           item.backdrop ||
           item.backdrop_path ||
           item.banner,
-          "w1280"
+          "original"
         ),
 
         logo: normalizarImagen(
           item.logo ||
           item.logo_path ||
           item.logo_url,
-          "w500"
+          "w780"
         ),
 
         fecha: obtenerFecha(item),
