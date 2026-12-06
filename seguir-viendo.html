@@ -48,6 +48,15 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
  .title{font-size:11px}
 }
 .movie-card:focus-visible .poster img,.poster-link:focus-visible img{border-color:#e50914!important}
+.movie-card{position:relative}
+.remove-overlay{position:absolute;left:8px;right:8px;bottom:8px;z-index:10;display:none}
+.movie-card.remove-menu-open .remove-overlay{display:block}
+.remove-overlay button{width:100%;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:11px 9px;background:rgba(18,18,18,.96);color:#fff;font-size:12px;font-weight:700;box-shadow:0 5px 22px #000b;cursor:pointer}
+.remove-overlay button:focus,.remove-overlay button:focus-visible{outline:2px solid #e50914;outline-offset:2px}
+.movie-card.remove-menu-open .poster img{filter:brightness(.48)}
+.info{padding:7px 1px 0}
+.title{font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -245,8 +254,8 @@ function render(){
  emptyState.hidden=true;
  items.forEach((item,index)=>{
   const card=document.createElement('article');card.className='movie-card';card.tabIndex=0;card.dataset.search=String((item.title||'')+' '+(item.repo||'')).toLocaleLowerCase('es');card.addEventListener('focusin',e=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');card.classList.toggle('actions-focused',!!e.target.closest('.actions'));updateHero(item)});card.addEventListener('mouseenter',()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');updateHero(item)});card.setAttribute('role','group');card.setAttribute('aria-label',(item.title||'Contenido')+'; usa las flechas para moverte y Enter para continuar');
-  const fichaUrl=getFichaUrl(item);
-  const poster=document.createElement('a');poster.className='poster-link';poster.href=fichaUrl;poster.target='_self';poster.setAttribute('aria-label','Ver información de '+(item.title||'contenido'));
+  const playbackUrl=getExternalPlaybackUrl(item);
+  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target=item.player==='VLC'?'_self':'_blank';if(item.player!=='VLC')poster.rel='noopener';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('click',e=>handleContinueClick(e,item));
   const posterBox=document.createElement('div');posterBox.className='poster';
   const posterUrl=getPosterUrl(item);if(posterUrl){const img=document.createElement('img');img.src=posterUrl;img.alt=item.title||'Carátula';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.remove();if(!posterBox.querySelector('img'))posterBox.classList.add('poster-unavailable')},{once:true});posterBox.append(img)}else{posterBox.classList.add('poster-unavailable')}
   const episodeText=[item.episodeLabel,item.title,item.id].filter(Boolean).join(' ');const episodeMatch=episodeText.match(/(?:^|\b)T\s*(\d+)\s*(?:·|-|–|_)\s*(?:E|C)\s*(\d+)\b/i)||episodeText.match(/\bT\s*(\d+)\s*[- ]\s*E\s*(\d+)\b/i)||episodeText.match(/S\s*(\d+)\s*E\s*(\d+)/i)||((item.season!=null||item.seasonNumber!=null)&&(item.episode!=null||item.episodeNumber!=null)?[null,String(item.season??item.seasonNumber),String(item.episode??item.episodeNumber)]:null);
@@ -263,20 +272,23 @@ function render(){
   }
   posterBox.append(badge);poster.append(posterBox);
   const info=document.createElement('div');info.className='info';
-  const percent=Math.max(0,Math.min(100,Number(item.percent)||0));
-  const progress=document.createElement('div');progress.className='progress';
-  const progressFill=document.createElement('span');progressFill.style.width=percent+'%';progress.append(progressFill);
-  const progressLabel=document.createElement('div');progressLabel.className='progress-label';
-  progressLabel.textContent=Number(item.durationMs)>0
-   ? Math.round(percent)+'% visto · quedan '+formatProgressTime(Math.max(0,Number(item.durationMs)-Number(item.positionMs||0)))
-   : 'Progreso pendiente de registrar';
-  const actions=document.createElement('div');actions.className='actions';
-  const link=document.createElement('a');link.className='resume';link.textContent='Continuar';
-  link.href=getExternalPlaybackUrl(item);
-  link.target=item.player==='VLC'?'_self':'_blank';
-  if(item.player!=='VLC')link.rel='noopener';link.addEventListener('click',e=>handleContinueClick(e,item));
-  const del=document.createElement('button');del.className='remove';del.textContent='Quitar';del.setAttribute('aria-label','Quitar '+(item.title||'contenido'));del.addEventListener('click',()=>{const identity=getSeriesIdentity(item);const next=read().filter(x=>identity?getSeriesIdentity(x)!==identity:String(x.id)!==String(item.id));save(next);render()});
-  actions.append(link,del);info.append(progress,progressLabel,actions);card.append(poster,info);root.append(card);
+  const title=document.createElement('div');title.className='title';title.textContent=item.title||item.name||'Contenido';
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=String(item.repo||'').replace('ALLDEBRID-','').replace('SERIES','Series').replace('PELICULAS','Películas').replace('KIDS','Kids');
+  info.append(title);if(meta.textContent)info.append(meta);
+  const overlay=document.createElement('div');overlay.className='remove-overlay';
+  const removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Quitar de Seguir viendo';removeButton.setAttribute('aria-label','Quitar '+(item.title||'contenido')+' de Seguir viendo');
+  const removeItem=()=>{const identity=getSeriesIdentity(item);const next=read().filter(x=>identity?getSeriesIdentity(x)!==identity:String(x.id)!==String(item.id));save(next);render()};
+  removeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();removeItem()});
+  overlay.append(removeButton);card.append(poster,info,overlay);
+  let holdTimer=null,longPressFired=false;
+  const startHold=()=>{clearTimeout(holdTimer);longPressFired=false;holdTimer=setTimeout(()=>{longPressFired=true;card.classList.add('remove-menu-open');removeButton.focus()},650)};
+  const cancelHold=()=>clearTimeout(holdTimer);
+  poster.addEventListener('pointerdown',startHold);
+  ['pointerup','pointerleave','pointercancel'].forEach(type=>poster.addEventListener(type,cancelHold));
+  poster.addEventListener('click',e=>{if(longPressFired){e.preventDefault();e.stopImmediatePropagation();longPressFired=false}});
+  card.addEventListener('click',e=>{if(!e.target.closest('.remove-overlay')&&card.classList.contains('remove-menu-open')){card.classList.remove('remove-menu-open')}});
+  card.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.classList.contains('remove-menu-open')){card.classList.remove('remove-menu-open');poster.focus();e.preventDefault()}});
+  root.append(card);
  });
 }
 function columns(){
@@ -306,9 +318,8 @@ document.addEventListener('keydown',e=>{
  }
  const i=list.indexOf(card);
  const poster=card.querySelector('.poster-link');
- const resume=card.querySelector('.resume');
- const remove=card.querySelector('.remove');
- const isResume=target===resume,isRemove=target===remove;
+ const removeButton=card.querySelector('.remove-overlay button');
+ const removeOpen=card.classList.contains('remove-menu-open');
  if(ok){
   if(target===card){e.preventDefault();if(poster)poster.click()}
   return;
@@ -316,20 +327,18 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();
  let destination=null;
  if(left||right){
-  if(isResume&&right)destination=remove;
-  else if(isRemove&&left)destination=resume;
+  if(removeOpen){card.classList.remove('remove-menu-open');destination=poster}
   else{
    const nextIndex=(i+(right?1:-1)+list.length)%list.length;
    const next=list[nextIndex];
-   if(next)destination=isResume?next.querySelector('.resume'):isRemove?next.querySelector('.remove'):next.querySelector('.poster-link');
+   if(next)destination=next.querySelector('.poster-link');
   }
  }else if(down){
-  if(!isResume&&!isRemove)destination=resume;
-  else if(isResume)destination=remove;
-  else destination=list[i+columns()]?.querySelector('.remove')||null;
+  if(removeOpen)destination=removeButton;
+  else destination=list[i+1]?.querySelector('.poster-link')||null;
  }else if(up){
-  if(isRemove||isResume)destination=poster;
-  else destination=list[i-columns()]?.querySelector('.poster-link')||null;
+  if(removeOpen){card.classList.remove('remove-menu-open');destination=poster}
+  else destination=list[i-1]?.querySelector('.poster-link')||null;
  }
  if(destination)destination.focus();
 },true);
