@@ -63,7 +63,9 @@ class MainActivity : Activity() {
         }
         applySystemUiVisibility()
         setDeviceOrientation()
+        window.decorView.setBackgroundColor(Color.BLACK)
         webView = WebView(this)
+        webView.setBackgroundColor(Color.BLACK)
         setContentView(webView)
         webView.settings.javaScriptEnabled = true
         // Aprovecha la caché HTTP de WebView para acelerar la navegación en Fire TV y Android TV.
