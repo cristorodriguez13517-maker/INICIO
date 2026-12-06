@@ -16,6 +16,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebSettings
 import android.widget.Toast
 
 class MainActivity : Activity() {
@@ -65,6 +66,9 @@ class MainActivity : Activity() {
         webView = WebView(this)
         setContentView(webView)
         webView.settings.javaScriptEnabled = true
+        // Evita que la APK conserve HTML/CSS antiguos de GitHub Pages.
+        webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        webView.clearCache(true)
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
