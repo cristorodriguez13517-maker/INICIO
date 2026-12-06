@@ -181,8 +181,9 @@ async function handleContinueClick(event,item){
   if(!raw||raw==='#')return;
   try{
    const url=new URL(raw,location.href);
-   if(window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&
-      /(^|\\.)youtube\\.com$/i.test(url.hostname)||window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&/^(www\\.)?youtu\\.be$/i.test(url.hostname)){
+   const host=url.hostname.toLowerCase();
+   const isYoutubeHost=host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host==='www.youtu.be';
+   if(window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&isYoutubeHost){
     window.SharkAndroid.openYoutube(url.href);
    }else{
     location.href=url.href;
