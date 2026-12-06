@@ -49,7 +49,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Oculta la barra superior y deja la navegación inferior en negro.
         window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
@@ -68,8 +67,6 @@ class MainActivity : Activity() {
         webView.setBackgroundColor(Color.BLACK)
         setContentView(webView)
         webView.settings.javaScriptEnabled = true
-        // Aprovecha la caché HTTP de WebView para acelerar la navegación en Fire TV y Android TV.
-        // GitHub Pages sirve los recursos con sus propias cabeceras de caché.
         webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
@@ -87,11 +84,9 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) webView.loadUrl(startUrl) else webView.restoreState(savedInstanceState)
     }
 
-
     @Suppress("DEPRECATION")
     private fun applySystemUiVisibility() {
         window.decorView.systemUiVisibility = if (isTelevision()) {
-            // Android TV / Fire TV: pantalla completa inmersiva.
             (View.SYSTEM_UI_FLAG_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -99,7 +94,6 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         } else {
-            // Móviles y tablets: contenido bajo la barra de estado, que permanece oculta.
             (View.SYSTEM_UI_FLAG_FULLSCREEN
                 or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
@@ -149,22 +143,30 @@ class MainActivity : Activity() {
     }
 
     private fun launchYouTube(uri: Uri) {
-        val candidates = if (isTelevision())
+        // En Fire TV la app oficial usa un identificador distinto al de YouTube móvil.
+        // Se prueba primero la app de TV/Fire TV y después SmartTube como alternativa.
+        val candidates = if (isTelevision()) {
             listOf(
+                "com.amazon.firetv.youtube",
                 "com.google.android.youtube.tv",
                 "com.google.android.youtube",
+                "org.smarttube.stable",
+                "org.smarttube.beta",
                 "com.liskovsoft.smarttubetv",
                 "com.liskovsoft.smarttubetv.beta",
                 "com.liskovsoft.smarttubetv2"
             )
-        else listOf("com.google.android.youtube")
+        } else {
+            // No se altera el comportamiento que ya funciona en móviles y tablets.
+            listOf("com.google.android.youtube")
+        }
         for (pkg in candidates) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg))
                 return
             } catch (_: ActivityNotFoundException) { }
         }
-        Toast.makeText(this, "No se encuentra instalada la aplicación de YouTube", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "No se encuentra YouTube ni SmartTube instalado", Toast.LENGTH_LONG).show()
     }
 
     private fun launchVlc(rawUrl: String) {
@@ -205,7 +207,6 @@ class MainActivity : Activity() {
                 if (isVlcRepo()) launchVlc(url)
             }
         }
-
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
