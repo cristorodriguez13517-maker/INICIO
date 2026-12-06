@@ -175,13 +175,25 @@ function abrirEnVLC(url){
 async function handleContinueClick(event,item){
  const repoItem=String(item.repo||'').toUpperCase();
  const isAllDebrid=repoItem.startsWith('ALLDEBRID-')||item.player==='VLC';
- if(!isAllDebrid)return;
+ if(!isAllDebrid){
+  event.preventDefault();
+  const raw=getExternalPlaybackUrl(item);
+  if(!raw||raw==='#')return;
+  try{
+   const url=new URL(raw,location.href);
+   if(window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&
+      /(^|\\.)youtube\\.com$/i.test(url.hostname)||window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&/^(www\\.)?youtu\\.be$/i.test(url.hostname)){
+    window.SharkAndroid.openYoutube(url.href);
+   }else{
+    location.href=url.href;
+   }
+  }catch(error){console.error('No se pudo abrir el contenido:',error)}
+  return;
+ }
  event.preventDefault();
  if(continueBusy)return;
  if(!item.magnetId||!item.filePath){alert('Este elemento no tiene guardados el identificador y el archivo de AllDebrid. Abre su ficha y vuelve a seleccionarlo para actualizar Seguir viendo.');return}
  continueBusy=true;
- const link=event.currentTarget,original=link.textContent;
- link.textContent='Preparando enlace…';
  try{
   const token=await obtenerTokenContinuar();
   const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
@@ -212,7 +224,6 @@ async function handleContinueClick(event,item){
  }catch(error){
   console.error('SHARKTV Seguir viendo / AllDebrid:',error);
   alert(error.message||'No se pudo abrir el enlace directo en VLC.');
-  link.textContent=original;
  }finally{
   continueBusy=false;
   if(window.turnstile&&continueTurnstileId!==null)window.turnstile.reset(continueTurnstileId);
@@ -255,7 +266,7 @@ function render(){
  items.forEach((item,index)=>{
   const card=document.createElement('article');card.className='movie-card';card.tabIndex=0;card.dataset.search=String((item.title||'')+' '+(item.repo||'')).toLocaleLowerCase('es');card.addEventListener('focusin',e=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');card.classList.toggle('actions-focused',!!e.target.closest('.actions'));updateHero(item)});card.addEventListener('mouseenter',()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');updateHero(item)});card.setAttribute('role','group');card.setAttribute('aria-label',(item.title||'Contenido')+'; usa las flechas para moverte y Enter para continuar');
   const playbackUrl=getExternalPlaybackUrl(item);
-  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target=item.player==='VLC'?'_self':'_blank';if(item.player!=='VLC')poster.rel='noopener';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('click',e=>handleContinueClick(e,item));
+  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target='_self';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('click',e=>handleContinueClick(e,item));
   const posterBox=document.createElement('div');posterBox.className='poster';
   const posterUrl=getPosterUrl(item);if(posterUrl){const img=document.createElement('img');img.src=posterUrl;img.alt=item.title||'Carátula';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.remove();if(!posterBox.querySelector('img'))posterBox.classList.add('poster-unavailable')},{once:true});posterBox.append(img)}else{posterBox.classList.add('poster-unavailable')}
   const episodeText=[item.episodeLabel,item.title,item.id].filter(Boolean).join(' ');const episodeMatch=episodeText.match(/(?:^|\b)T\s*(\d+)\s*(?:·|-|–|_)\s*(?:E|C)\s*(\d+)\b/i)||episodeText.match(/\bT\s*(\d+)\s*[- ]\s*E\s*(\d+)\b/i)||episodeText.match(/S\s*(\d+)\s*E\s*(\d+)/i)||((item.season!=null||item.seasonNumber!=null)&&(item.episode!=null||item.episodeNumber!=null)?[null,String(item.season??item.seasonNumber),String(item.episode??item.episodeNumber)]:null);
@@ -271,15 +282,11 @@ function render(){
    badge.setAttribute('aria-label','YouTube');badge.title='YouTube';
   }
   posterBox.append(badge);poster.append(posterBox);
-  const info=document.createElement('div');info.className='info';
-  const title=document.createElement('div');title.className='title';title.textContent=item.title||item.name||'Contenido';
-  const meta=document.createElement('div');meta.className='meta';meta.textContent=String(item.repo||'').replace('ALLDEBRID-','').replace('SERIES','Series').replace('PELICULAS','Películas').replace('KIDS','Kids');
-  info.append(title);if(meta.textContent)info.append(meta);
   const overlay=document.createElement('div');overlay.className='remove-overlay';
   const removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Quitar de Seguir viendo';removeButton.setAttribute('aria-label','Quitar '+(item.title||'contenido')+' de Seguir viendo');
   const removeItem=()=>{const identity=getSeriesIdentity(item);const next=read().filter(x=>identity?getSeriesIdentity(x)!==identity:String(x.id)!==String(item.id));save(next);render()};
   removeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();removeItem()});
-  overlay.append(removeButton);card.append(poster,info,overlay);
+  overlay.append(removeButton);card.append(poster,overlay);
   let holdTimer=null,longPressFired=false;
   const startHold=()=>{clearTimeout(holdTimer);longPressFired=false;holdTimer=setTimeout(()=>{longPressFired=true;card.classList.add('remove-menu-open');removeButton.focus()},650)};
   const cancelHold=()=>clearTimeout(holdTimer);
