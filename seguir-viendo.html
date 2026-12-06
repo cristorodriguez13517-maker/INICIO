@@ -97,12 +97,57 @@ function getHeroImageUrl(item){
  value=value.replace(/(image\.tmdb\.org\/t\/p\/)w[0-9]+(?=\/)/i,'$1original');
  return value;
 }
+const backdropCatalogCache={};
+let heroSelectionVersion=0;
+function normalizeHeroTitle(value){
+ return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function heroCatalogId(item){
+ const raw=String(item&&((item.seriesId)||(item.catalogId)||(item.tmdb_id)||(item.id))||'').trim();
+ return raw.replace(/^(?:ALLDEBRID-PELICULAS|ALLDEBRID-SERIES|ALLDEBRID-KIDS|PELICULAS|SERIES|KIDS)\\|/i,'').split('|')[0];
+}
+async function findCatalogBackdrop(item){
+ const repo=String(item&&item.repo||'').toUpperCase();
+ const files={
+  'PELICULAS':'peliculas.json','SERIES':'series.json','KIDS':'peliculas.json',
+  'ALLDEBRID-PELICULAS':'peliculas.json','ALLDEBRID-SERIES':'series.json','ALLDEBRID-KIDS':'peliculas.json'
+ };
+ const file=files[repo];if(!file)return '';
+ if(!backdropCatalogCache[repo]){
+  const url='https://cristorodriguez13517-maker.github.io/'+repo+'/'+file;
+  backdropCatalogCache[repo]=fetch(url,{cache:'force-cache'}).then(response=>{
+   if(!response.ok)throw new Error('No se pudo consultar el catálogo '+repo);
+   return response.json();
+  }).catch(error=>{delete backdropCatalogCache[repo];throw error});
+ }
+ try{
+  const records=await backdropCatalogCache[repo];
+  if(!Array.isArray(records))return '';
+  const wantedId=heroCatalogId(item);
+  const wantedTitle=normalizeHeroTitle(item&&item.title);
+  let match=null;
+  if(wantedId){
+   match=records.find(record=>[record.tmdb_id,record.id].some(value=>value!=null&&String(value)===wantedId));
+  }
+  if(!match&&wantedTitle){
+   match=records.find(record=>normalizeHeroTitle(record.title||record.name)===wantedTitle);
+  }
+  const backdrop=match&&(match.backdrop_manual||match.backdrop||match.backdrop_url||match.backdropUrl);
+  return backdrop?String(backdrop):'';
+ }catch(error){console.warn('No se pudo recuperar el banner de '+repo,error);return ''}
+}
 function updateHero(item){
  heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';
- const image=getHeroImageUrl(item);
- const chosen=image||'';
- const safe=chosen.replace(/["\\]/g,'');
- document.getElementById('header').style.backgroundImage=safe?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+safe+'")':'none';
+ const version=++heroSelectionVersion;
+ const paint=image=>{
+  if(version!==heroSelectionVersion)return;
+  const safe=String(image||'').replace(/["\\]/g,'');
+  document.getElementById('header').style.backgroundImage=safe?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+safe+'")':'none';
+ };
+ paint(getHeroImageUrl(item));
+ if(item&&!getHeroImageUrl(item)){
+  findCatalogBackdrop(item).then(image=>{if(image)paint(image)});
+ }
 }
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(x))return[];let changed=false;for(const item of x){if(item&&item.player==='MPV'){item.player='VLC';changed=true}}if(changed)localStorage.setItem(KEY,JSON.stringify(x));return x}catch(e){return[]}}
 function save(items){localStorage.setItem(KEY,JSON.stringify(items))}
