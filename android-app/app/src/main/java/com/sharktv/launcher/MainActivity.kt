@@ -143,18 +143,16 @@ class MainActivity : Activity() {
     }
 
     private fun launchYouTube(uri: Uri) {
-        // En Fire TV la app oficial usa un identificador distinto al de YouTube móvil.
-        // Se prueba primero la app de TV/Fire TV y después SmartTube como alternativa.
+        // En Fire TV y Android TV: primero SmartTube; si no está instalado,
+        // abrir la aplicación oficial de YouTube para Android TV.
         val candidates = if (isTelevision()) {
             listOf(
-                "com.amazon.firetv.youtube",
-                "com.google.android.youtube.tv",
-                "com.google.android.youtube",
-                "org.smarttube.stable",
-                "org.smarttube.beta",
                 "com.liskovsoft.smarttubetv",
                 "com.liskovsoft.smarttubetv.beta",
-                "com.liskovsoft.smarttubetv2"
+                "org.smarttube.stable",
+                "org.smarttube.beta",
+                "com.liskovsoft.smarttubetv2",
+                "com.google.android.youtube.tv"
             )
         } else {
             // No se altera el comportamiento que ya funciona en móviles y tablets.
