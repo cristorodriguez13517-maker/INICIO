@@ -110,6 +110,20 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
  }
 }
 
+
+/* Alinear el título justo encima del inicio de la fila de carátulas. */
+.header-info{
+ left:max(20px,calc((100% - 905px)/2))!important;
+ top:278px!important;
+ transform:none!important;
+}
+@media(max-width:900px){
+ .header-info{left:max(20px,calc((100% - 845px)/2))!important;top:278px!important;transform:none!important}
+}
+@media(max-width:600px){
+ .header-info{left:12px!important;right:12px!important;top:278px!important;transform:none!important}
+}
+
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
