@@ -297,6 +297,29 @@ function columns(){
  return template&&template!=='none'?template.split(' ').length:1;
 }
 function cards(){return Array.from(root.querySelectorAll('.movie-card'))}
+let keyboardHoldTimer=null,keyboardLongPressFired=false;
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ const card=e.target&&e.target.closest?e.target.closest('.movie-card'):null;
+ if(!card||e.repeat)return;
+ keyboardLongPressFired=false;
+ clearTimeout(keyboardHoldTimer);
+ keyboardHoldTimer=setTimeout(()=>{
+  keyboardLongPressFired=true;
+  card.classList.add('remove-menu-open');
+  const button=card.querySelector('.remove-overlay button');
+  if(button)button.focus();
+ },700);
+},true);
+document.addEventListener('keyup',e=>{
+ clearTimeout(keyboardHoldTimer);
+ if(keyboardLongPressFired){
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  keyboardLongPressFired=false;
+ }
+},true);
+
 document.addEventListener('keydown',e=>{
  const key=e.key,code=e.keyCode||e.which;
  const left=key==='ArrowLeft'||code===21,right=key==='ArrowRight'||code===22;
