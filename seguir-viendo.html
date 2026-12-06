@@ -57,6 +57,10 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 .info{padding:7px 1px 0}
 .title{font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+
+/* Realimentación táctil: la carátula o acción tocada queda resaltada. */
+.poster-link:active img,.poster-link:focus img{border:3px solid #e50914!important}
+.remove-overlay button:active,.remove-overlay button:focus{outline:3px solid #e50914!important;outline-offset:1px;border-color:#e50914!important;box-shadow:0 0 0 2px #000!important;background:#555;color:#fff}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -271,7 +275,8 @@ function render(){
  items.forEach((item,index)=>{
   const card=document.createElement('article');card.className='movie-card';card.tabIndex=0;card.dataset.search=String((item.title||'')+' '+(item.repo||'')).toLocaleLowerCase('es');card.addEventListener('focusin',e=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');card.classList.toggle('actions-focused',!!e.target.closest('.actions'));updateHero(item)});card.addEventListener('mouseenter',()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');updateHero(item)});card.setAttribute('role','group');card.setAttribute('aria-label',(item.title||'Contenido')+'; usa las flechas para moverte y Enter para continuar');
   const playbackUrl=getExternalPlaybackUrl(item);
-  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target='_self';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('click',e=>handleContinueClick(e,item));
+  const selectCard=()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');updateHero(item)};
+  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target='_self';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('pointerdown',selectCard);poster.addEventListener('click',e=>handleContinueClick(e,item));
   const posterBox=document.createElement('div');posterBox.className='poster';
   const posterUrl=getPosterUrl(item);if(posterUrl){const img=document.createElement('img');img.src=posterUrl;img.alt=item.title||'Carátula';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.remove();if(!posterBox.querySelector('img'))posterBox.classList.add('poster-unavailable')},{once:true});posterBox.append(img)}else{posterBox.classList.add('poster-unavailable')}
   const episodeText=[item.episodeLabel,item.title,item.id].filter(Boolean).join(' ');const episodeMatch=episodeText.match(/(?:^|\b)T\s*(\d+)\s*(?:·|-|–|_)\s*(?:E|C)\s*(\d+)\b/i)||episodeText.match(/\bT\s*(\d+)\s*[- ]\s*E\s*(\d+)\b/i)||episodeText.match(/S\s*(\d+)\s*E\s*(\d+)/i)||((item.season!=null||item.seasonNumber!=null)&&(item.episode!=null||item.episodeNumber!=null)?[null,String(item.season??item.seasonNumber),String(item.episode??item.episodeNumber)]:null);
@@ -288,7 +293,7 @@ function render(){
   }
   posterBox.append(badge);poster.append(posterBox);
   const overlay=document.createElement('div');overlay.className='remove-overlay';
-  const removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Quitar de Seguir viendo';removeButton.setAttribute('aria-label','Quitar '+(item.title||'contenido')+' de Seguir viendo');
+  const removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Quitar de Seguir viendo';removeButton.setAttribute('aria-label','Quitar '+(item.title||'contenido')+' de Seguir viendo');removeButton.addEventListener('pointerdown',selectCard);
   const removeItem=()=>{const identity=getSeriesIdentity(item);const next=read().filter(x=>identity?getSeriesIdentity(x)!==identity:String(x.id)!==String(item.id));save(next);render()};
   removeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();removeItem()});
   overlay.append(removeButton);card.append(poster,overlay);
