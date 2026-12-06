@@ -177,7 +177,16 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openYoutube(url: String) {
             runOnUiThread {
-                if (isYoutubeRepo()) launchYouTube(Uri.parse(url))
+                val uri = Uri.parse(url)
+                val host = uri.host.orEmpty().lowercase()
+                val isYoutubeUrl = host == "youtube.com" ||
+                    host.endsWith(".youtube.com") ||
+                    host == "youtu.be" ||
+                    host == "www.youtu.be"
+                val isAllowedPage = isYoutubeRepo() || currentRepo() == "INICIO"
+                if (isAllowedPage && uri.scheme == "https" && isYoutubeUrl) {
+                    launchYouTube(uri)
+                }
             }
         }
 
