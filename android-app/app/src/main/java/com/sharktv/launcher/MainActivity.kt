@@ -116,7 +116,7 @@ class MainActivity : Activity() {
             try {
                 val parsed = Intent.parseUri(raw, Intent.URI_INTENT_SCHEME)
                 val data = parsed.data
-                if (data != null && isYouTube(data) && isYoutubeRepo()) launchYouTube(data)
+                if (data != null && isYouTube(data) && (isYoutubeRepo() || currentRepo() == "INICIO")) launchYouTube(data)
                 else if (data != null && isYouTube(data)) return true
                 else {
                     parsed.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -143,7 +143,13 @@ class MainActivity : Activity() {
 
     private fun launchYouTube(uri: Uri) {
         val candidates = if (isTelevision())
-            listOf("com.liskovsoft.smarttubetv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv2")
+            listOf(
+                "com.google.android.youtube.tv",
+                "com.google.android.youtube",
+                "com.liskovsoft.smarttubetv",
+                "com.liskovsoft.smarttubetv.beta",
+                "com.liskovsoft.smarttubetv2"
+            )
         else listOf("com.google.android.youtube")
         for (pkg in candidates) {
             try {
@@ -151,11 +157,7 @@ class MainActivity : Activity() {
                 return
             } catch (_: ActivityNotFoundException) { }
         }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "No se encuentra una aplicación para YouTube", Toast.LENGTH_LONG).show()
-        }
+        Toast.makeText(this, "No se encuentra instalada la aplicación de YouTube", Toast.LENGTH_LONG).show()
     }
 
     private fun launchVlc(rawUrl: String) {
