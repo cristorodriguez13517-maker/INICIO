@@ -7,12 +7,12 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:Arial,sans-serif;overflow-x:hidden}
-.header{position:fixed;top:0;left:0;width:100%;height:520px;min-height:520px;background:#000 center/cover no-repeat;z-index:0;overflow:hidden;padding:20px;display:flex;align-items:flex-start}
+.header{position:relative;top:auto;left:auto;width:100%;height:320px;min-height:320px;background:#000 center/cover no-repeat;z-index:0;overflow:hidden;padding:20px;display:flex;align-items:flex-start}
 .header:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.9) 0%,rgba(0,0,0,.55) 35%,transparent 100%),linear-gradient(to bottom,rgba(0,0,0,.12) 42%,rgba(0,0,0,.58) 68%,#000 100%);pointer-events:none}
-.header-info{position:absolute;top:160px;bottom:auto;left:20px;z-index:2;max-width:500px;max-height:calc(100% - 24px);overflow:auto;transform:translateY(-50%)}
+.header-info{position:absolute;top:auto;bottom:0;left:20px;z-index:2;max-width:500px;max-height:calc(100% - 24px);overflow:auto;transform:none}
 .hero-logo{display:block;max-width:min(420px,90vw);max-height:105px;width:auto;height:auto;object-fit:contain;object-position:left center;margin:0 0 3px}\n.brand{display:inline-block;color:#fff;font-size:23px;font-weight:900;letter-spacing:2px;text-decoration:none;margin-bottom:18px}.brand span{color:#e50914}
 h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;margin:0;max-width:450px}.details{font-size:14px;font-weight:bold;margin:3px 0;line-height:1.5;max-width:480px}.overview{font-size:12px;line-height:1.3;max-width:450px;margin:3px 0 0;white-space:normal}
-.content{position:relative;z-index:1;padding:0 20px 20px;margin-top:320px;min-height:200px}
+.content{position:relative;z-index:1;padding:0 20px 20px;margin-top:0;min-height:200px}
 .movie-row{display:flex;flex-flow:row nowrap;gap:13px;align-items:flex-start;margin-top:0;overflow-x:auto;overflow-y:hidden;padding:0 0 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .movie-row::-webkit-scrollbar{display:none}
 .movie-card{flex:0 0 130px;width:130px;min-width:130px;max-width:130px;background:transparent;border:0;overflow:visible;outline:none;scroll-snap-align:start}
@@ -37,9 +37,9 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 .movie-card[hidden]{display:none!important}.empty{color:#aaa;font-size:13px;line-height:1.45;margin-top:14px;max-width:450px}.empty strong{display:block;color:#fff;font-size:16px;margin-bottom:5px}.empty[hidden]{display:none}
 .note{font-size:11px;color:#777;margin-top:24px}
 @media(max-width:600px){
- .header{height:430px;min-height:430px;padding:15px}
- .header-info{top:160px;bottom:auto;left:15px;right:15px;transform:translateY(-50%)}
- .content{margin-top:320px;padding:0 12px 12px}
+ .header{height:340px;min-height:340px;padding:15px}
+ .header-info{top:auto;bottom:0;left:15px;right:15px}
+ .content{margin-top:0;padding:0 12px 12px}
  .movie-row{justify-content:flex-start;gap:13px;padding-bottom:12px}
  .movie-card{flex:0 0 130px;width:130px;min-width:130px;max-width:130px}
  .poster-link{width:130px;height:180px}
@@ -83,7 +83,7 @@ const heroTitle=document.getElementById('hero-title');
 const heroMeta=document.getElementById('hero-meta');
 const heroOverview=document.getElementById('hero-overview');
 const emptyState=document.getElementById('empty-state');
-function updateHero(item){heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent=[item&&item.year,item&&item.runtime,item&&(item.genre||item.genres),item&&(item.quality||item.ageRating||item.age)].filter(Boolean).join(' | ');heroOverview.textContent=item&&item.overview?String(item.overview):'';const raw=item&&(item.backdrop||item.backdropUrl||item.backdrop_url||item.backdrop_manual||item.banner||item.bannerUrl)||getPosterUrl(item);const image=String(raw||'').trim();const safe=image.replace(/["\\]/g,'');document.getElementById('header').style.backgroundImage=safe?'url("'+safe+'")':'none'}
+function updateHero(item){heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';const poster=getPosterUrl(item);document.getElementById('header').style.backgroundImage=poster?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+poster.replace(/["\\]/g,'')+'")':'none'}
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(x))return[];let changed=false;for(const item of x){if(item&&item.player==='MPV'){item.player='VLC';changed=true}}if(changed)localStorage.setItem(KEY,JSON.stringify(x));return x}catch(e){return[]}}
 function save(items){localStorage.setItem(KEY,JSON.stringify(items))}
 function formatProgressTime(ms){
@@ -270,7 +270,7 @@ function getVisibleItems(items){
 function render(){
  const items=getVisibleItems(read());root.replaceChildren();
  const header=document.getElementById('header');
- updateHero(items[0]);
+ header.style.backgroundImage=items[0]&&items[0].poster?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+String(items[0].poster).replace(/["\\]/g,'')+'")':'none';
  if(!items.length){emptyState.hidden=false;return}
  emptyState.hidden=true;
  items.forEach((item,index)=>{
