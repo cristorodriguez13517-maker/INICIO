@@ -83,7 +83,18 @@ const heroTitle=document.getElementById('hero-title');
 const heroMeta=document.getElementById('hero-meta');
 const heroOverview=document.getElementById('hero-overview');
 const emptyState=document.getElementById('empty-state');
-function updateHero(item){heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';const poster=getPosterUrl(item);document.getElementById('header').style.backgroundImage=poster?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+poster.replace(/["\\]/g,'')+'")':'none'}
+function getHeroImageUrl(item){
+ if(!item)return '';
+ const raw=item.backdrop||item.backdropUrl||item.backdrop_url||item.backdrop_manual||item.backdropPath||item.backdrop_path||item.banner||item.bannerUrl||item.banner_url||item.fanart||item.background||item.backgroundUrl||item.background_url||item.poster||item.posterUrl||item.poster_url||item.poster_manual||item.posterPath||item.poster_path||item.image||item.imagen||item.thumbnail||item.thumb||item.cover||'';
+ if(!raw)return '';
+ let value=String(raw).trim();
+ if(value.startsWith('//'))value='https:'+value;
+ if(value.startsWith('/')&&!value.startsWith('//'))value='https://image.tmdb.org/t/p/original'+value;
+ // TMDB: solicitar el archivo original en vez de las miniaturas w500/w780.
+ value=value.replace(/(image\\.tmdb\\.org\\/t\\/p\\/)w[0-9]+(?=\\/)/i,'$1original');
+ return value;
+}
+function updateHero(item){heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';const image=getHeroImageUrl(item);const safe=image.replace(/["\\\\]/g,'');document.getElementById('header').style.backgroundImage=safe?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+safe+'")':'none'}
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(x))return[];let changed=false;for(const item of x){if(item&&item.player==='MPV'){item.player='VLC';changed=true}}if(changed)localStorage.setItem(KEY,JSON.stringify(x));return x}catch(e){return[]}}
 function save(items){localStorage.setItem(KEY,JSON.stringify(items))}
 function formatProgressTime(ms){
