@@ -47,7 +47,7 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
  .actions{width:100%;justify-content:center;align-items:center;gap:6px;margin-left:auto;margin-right:auto}.actions a,.actions button{min-height:0;font-size:12px;padding:8px 10px;flex:0 1 auto}.info{width:100%;text-align:center}
  .title{font-size:11px}
 }
-.movie-card:focus-visible .poster img,.poster-link:focus-visible img{border-color:#e50914!important}
+.movie-card:focus-visible .poster img,.poster-link:focus img,.poster-link:focus-visible img{border:3px solid #e50914!important}\n.remove-overlay button:focus,.remove-overlay button:focus-visible{outline:3px solid #e50914!important;outline-offset:1px;border-color:#e50914!important;box-shadow:0 0 0 2px #000!important}
 .movie-card{position:relative}
 .remove-overlay{position:absolute;left:8px;right:8px;bottom:8px;z-index:10;display:block}
 .movie-card.remove-menu-open .remove-overlay{display:block}
@@ -347,33 +347,30 @@ document.addEventListener('keydown',e=>{
   if(!card)return;
   e.preventDefault();
   const poster=card.querySelector('.poster-link');
-  if(ok){if(poster)poster.click();return}
+  if(ok){if(poster)poster.click();else card.focus();return}
   if(poster)poster.focus();
   return;
  }
  const i=list.indexOf(card);
  const poster=card.querySelector('.poster-link');
  const removeButton=card.querySelector('.remove-overlay button');
- const removeOpen=card.classList.contains('remove-menu-open');
+ const onRemove=target===removeButton;
  if(ok){
-  if(target===card){e.preventDefault();if(poster)poster.click()}
+  // Deja que el botón enfocado ejecute su acción al pulsar OK.
+  if(target===card){e.preventDefault();if(poster)poster.focus()}
   return;
  }
  e.preventDefault();
  let destination=null;
  if(left||right){
-  if(removeOpen){card.classList.remove('remove-menu-open');destination=poster}
-  else{
-   const nextIndex=(i+(right?1:-1)+list.length)%list.length;
-   const next=list[nextIndex];
-   if(next)destination=next.querySelector('.poster-link');
-  }
+  const nextIndex=(i+(right?1:-1)+list.length)%list.length;
+  destination=list[nextIndex]?.querySelector('.poster-link')||null;
  }else if(down){
-  if(removeOpen)destination=removeButton;
-  else destination=list[i+1]?.querySelector('.poster-link')||null;
+  // Desde la carátula, bajar selecciona Quitar; desde Quitar, pasa a la siguiente carátula.
+  destination=onRemove?(list[i+1]?.querySelector('.poster-link')||null):removeButton;
  }else if(up){
-  if(removeOpen){card.classList.remove('remove-menu-open');destination=poster}
-  else destination=list[i-1]?.querySelector('.poster-link')||null;
+  // Desde Quitar, subir devuelve el foco a la carátula.
+  destination=onRemove?poster:(list[i-1]?.querySelector('.poster-link')||null);
  }
  if(destination)destination.focus();
 },true);
