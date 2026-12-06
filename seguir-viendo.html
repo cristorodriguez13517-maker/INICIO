@@ -124,6 +124,24 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
  .header-info{left:12px!important;right:12px!important;top:278px!important;transform:none!important}
 }
 
+
+/* El marco rojo solo aparece en el control que está seleccionado. */
+.movie-card.actions-focused .poster img,
+.movie-card.actions-focused .poster-link:focus img,
+.movie-card.actions-focused .poster-link:focus-visible img,
+.movie-card.actions-focused .poster-link:active img{
+ outline:none!important;border:0!important;box-shadow:none!important;
+}
+.movie-card:not(.actions-focused) .remove-overlay button,
+.movie-card:not(.actions-focused) .remove-overlay button:focus,
+.movie-card:not(.actions-focused) .remove-overlay button:focus-visible{
+ outline:none!important;border-color:transparent!important;box-shadow:none!important;
+}
+.movie-card.actions-focused .remove-overlay button:focus,
+.movie-card.actions-focused .remove-overlay button:focus-visible{
+ outline:none!important;border-color:#e50914!important;box-shadow:0 5px 22px #000b!important;
+}
+
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
