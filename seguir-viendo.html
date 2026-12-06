@@ -40,7 +40,7 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 @media(min-width:700px){.header{height:400px;min-height:400px;background-position:center center}}
 @media(max-width:699px){.header{height:500px;min-height:500px;background-size:cover;background-position:center top;padding:15px}.header-info{top:auto;bottom:0;left:15px;right:15px}}
 @media(max-width:600px){
- .header{height:340px;min-height:340px;padding:15px}
+ .header{height:500px;min-height:500px;padding:15px}
  .header-info{top:auto;bottom:0;left:15px;right:15px}
  .content{margin-top:0;padding:0 12px 12px}
  .movie-row{justify-content:flex-start;gap:13px;padding-bottom:12px}
@@ -88,20 +88,19 @@ const heroOverview=document.getElementById('hero-overview');
 const emptyState=document.getElementById('empty-state');
 function getHeroImageUrl(item){
  if(!item)return '';
- const raw=item.backdrop||item.backdropUrl||item.backdrop_url||item.backdrop_manual||item.backdropPath||item.backdrop_path||item.banner||item.bannerUrl||item.banner_url||item.fanart||item.background||item.backgroundUrl||item.background_url||item.poster||item.posterUrl||item.poster_url||item.poster_manual||item.posterPath||item.poster_path||item.image||item.imagen||item.thumbnail||item.thumb||item.cover||'';
+ const raw=item.backdrop||item.backdropUrl||item.backdrop_url||item.backdrop_manual||item.backdropPath||item.backdrop_path||item.banner||item.bannerUrl||item.banner_url||item.fanart||item.background||item.backgroundUrl||item.background_url||'';
  if(!raw)return '';
  let value=String(raw).trim();
  if(value.startsWith('//'))value='https:'+value;
  if(value.startsWith('/')&&!value.startsWith('//'))value='https://image.tmdb.org/t/p/original'+value;
  // TMDB: solicitar el archivo original en vez de las miniaturas w500/w780.
- value=value.replace(/(image\\.tmdb\\.org\\/t\\/p\\/)w[0-9]+(?=\\/)/i,'$1original');
+ value=value.replace(/(image\.tmdb\.org\/t\/p\/)w[0-9]+(?=\/)/i,'$1original');
  return value;
 }
 function updateHero(item){
  heroTitle.textContent='▶ Seguir viendo';heroMeta.textContent='';heroOverview.textContent='';
- const mobile=window.matchMedia('(max-width: 699px)').matches;
- const image=mobile?getPosterUrl(item):getHeroImageUrl(item);
- const chosen=image||(mobile?getHeroImageUrl(item):getPosterUrl(item));
+ const image=getHeroImageUrl(item);
+ const chosen=image||'';
  const safe=chosen.replace(/["\\]/g,'');
  document.getElementById('header').style.backgroundImage=safe?'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("'+safe+'")':'none';
 }
