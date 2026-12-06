@@ -66,9 +66,9 @@ class MainActivity : Activity() {
         webView = WebView(this)
         setContentView(webView)
         webView.settings.javaScriptEnabled = true
-        // Evita que la APK conserve HTML/CSS antiguos de GitHub Pages.
-        webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
-        webView.clearCache(true)
+        // Aprovecha la caché HTTP de WebView para acelerar la navegación en Fire TV y Android TV.
+        // GitHub Pages sirve los recursos con sus propias cabeceras de caché.
+        webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
