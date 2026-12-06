@@ -183,8 +183,12 @@ async function handleContinueClick(event,item){
    const url=new URL(raw,location.href);
    const host=url.hostname.toLowerCase();
    const isYoutubeHost=host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host==='www.youtu.be';
-   if(window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'&&isYoutubeHost){
+   if(isYoutubeHost&&window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'){
     window.SharkAndroid.openYoutube(url.href);
+   }else if(isYoutubeHost&&/Android/i.test(navigator.userAgent)){
+    // Desde Chrome u otro navegador Android, solicitar directamente la app oficial de YouTube.
+    const intent='intent://'+url.host+url.pathname+url.search+url.hash+'#Intent;scheme=https;package=com.google.android.youtube;end';
+    location.href=intent;
    }else{
     location.href=url.href;
    }
