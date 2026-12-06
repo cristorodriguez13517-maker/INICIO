@@ -19,8 +19,25 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 .movie-row::-webkit-scrollbar{display:none}
 .movie-card{flex:0 0 130px;width:130px;min-width:130px;max-width:130px;background:transparent;border:0;overflow:visible;outline:none;scroll-snap-align:start}
 .movie-card:focus,.movie-card:focus-visible{outline:none!important;box-shadow:none!important;border:0!important}
-/* Mantener el tamaño de las carátulas al navegar con el mando. */
-.movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within,.poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active,.poster img{transform:none!important;scale:none!important;transition:none!important}
+/* Mantener el tamaño físico de la carátula: el foco solo dibuja un borde rojo interior. */
+.movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within,
+.poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active,
+.poster,.poster img,.movie-card *{
+ transform:none!important;scale:1!important;zoom:1!important;transition:none!important;
+}
+.movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within{
+ width:130px!important;min-width:130px!important;max-width:130px!important;flex-basis:130px!important;
+}
+.poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active,
+.poster,.poster img{
+ width:130px!important;min-width:130px!important;max-width:130px!important;
+ height:180px!important;min-height:180px!important;max-height:180px!important;
+}
+.poster img{border:0!important;outline:0!important;box-shadow:none!important;object-fit:cover!important}
+.movie-card.selected .poster img,.movie-card:focus-visible .poster img,
+.poster-link:focus img,.poster-link:focus-visible img,.poster-link:active img{
+ border:0!important;outline:3px solid #e50914!important;outline-offset:-3px!important;
+}
 .poster-link{display:block;width:130px;height:180px;position:relative;overflow:hidden;border-radius:12px;background:transparent;text-decoration:none;outline:0!important;border:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important;appearance:none;-webkit-appearance:none}
 .poster-link:focus,.poster-link:focus-visible,.poster-link:active{outline:0!important;border:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent!important;-webkit-focus-ring-color:transparent!important}
 .poster img{display:block;width:130px;height:180px;object-fit:cover;border:0!important;border-radius:12px;outline:0!important;box-shadow:none!important;transition:border-color .15s}.movie-card.selected .poster img{border:3px solid #e50914!important;box-shadow:none!important}
