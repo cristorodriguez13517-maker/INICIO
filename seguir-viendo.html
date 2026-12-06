@@ -86,6 +86,30 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 .poster-link:active img,.poster-link:focus img{border:0!important;outline:3px solid #e50914!important;outline-offset:-3px!important}
 .remove-overlay button{border:3px solid transparent;transform:none!important;transition:none!important}
 .remove-overlay button:active,.remove-overlay button:focus,.remove-overlay button:focus-visible{outline:none!important;outline-offset:0;border-color:#e50914!important;box-shadow:0 5px 22px #000b!important;background:rgba(18,18,18,.96)!important;color:#fff!important;transform:none!important}
+
+/* Igualar el tamaño de las carátulas al catálogo PELICULAS. */
+.movie-row{max-width:905px!important}
+.movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within{
+ width:140px!important;min-width:140px!important;max-width:140px!important;flex:0 0 140px!important;
+}
+.poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active,
+.poster,.poster img{
+ width:140px!important;min-width:140px!important;max-width:140px!important;
+ height:194px!important;min-height:194px!important;max-height:194px!important;
+}
+.poster img{object-fit:cover!important}
+@media(max-width:900px){
+ .movie-row{max-width:845px!important}
+ .movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within{
+  width:130px!important;min-width:130px!important;max-width:130px!important;flex:0 0 130px!important;
+ }
+ .poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active,
+ .poster,.poster img{
+  width:130px!important;min-width:130px!important;max-width:130px!important;
+  height:180px!important;min-height:180px!important;max-height:180px!important;
+ }
+}
+
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
