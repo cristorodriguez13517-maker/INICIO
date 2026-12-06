@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SharkTV" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sharktv_black</item>
+        <item name="android:colorAccent">#E50914</item>
+        <item name="android:navigationBarColor">@color/sharktv_black</item>
+        <item name="android:statusBarColor">@color/sharktv_black</item>
+        <item name="android:windowSplashScreenBackground">@color/sharktv_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
+    </style>
+</resources>
