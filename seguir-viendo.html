@@ -430,27 +430,8 @@ function handleContinueClick(event,item){
   abrirEnVLC(url);
   return;
  }
- /* En la app el JSON del catálogo puede tardar más en descargarse que en
-    el navegador. Si aún no está en caché, cargarlo y usar el puente nativo
-    de VLC al terminar; no redirigir a otra página ni llamar al Worker. */
- cargarCatalogoAllDebrid(repo).then(datasets=>{
-  const direct=buscarEnlaceDirectoEnRegistros(datasets,registro);
-  if(!direct)throw new Error('No se encontró el enlace directo guardado para este contenido.');
-  /* Guardar la URL antes del siguiente toque. Android/WebView puede
-     bloquear la apertura de otra app si se intenta después de un fetch. */
-  registro.direct_url=direct;
-  item.direct_url=direct;
-  const all=read();
-  const magnet=String(registro.magnetId||registro.magnet_id||'');
-  const path=String(registro.filePath||registro.file_path||'');
-  const saved=all.find(x=>String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
-  if(saved)saved.direct_url=direct;
-  save(all);
-  alert('Enlace listo. Pulsa de nuevo la carátula para abrir VLC.');
- }).catch(error=>{
-  console.error('SHARKTV Seguir viendo: no se pudo recuperar el enlace directo',error);
-  alert(error.message||'No se pudo recuperar el enlace directo.');
- });
+ alert('El enlace directo todavía no está disponible. Espera a que termine de cargar Seguir viendo y vuelve a pulsar.');
+
 }
 function getSeriesIdentity(item){
  if(!item)return '';
@@ -480,8 +461,34 @@ function getVisibleItems(items){
  }
  return visible;
 }
-function render(){
- const items=getVisibleItems(read());root.replaceChildren();prepararCatalogosAllDebrid(items);
+let renderVersion=0;
+async function render(){
+ const version=++renderVersion;
+ const items=getVisibleItems(read());
+ /* Cargar y asociar las URL antes de mostrar las carátulas. Así el toque
+    del mando o de la pantalla siempre abre VLC dentro del gesto original. */
+ const repos=[...new Set(items.map(item=>resolverRepoAllDebrid(item)).filter(Boolean))];
+ await Promise.allSettled(repos.map(async repo=>{
+  const datasets=await cargarCatalogoAllDebrid(repo);
+  items.forEach(item=>{
+   if(resolverRepoAllDebrid(item)!==repo||item.direct_url||item.directUrl)return;
+   const direct=buscarEnlaceDirectoEnRegistros(datasets,item);
+   if(direct)item.direct_url=direct;
+  });
+ }));
+ if(version!==renderVersion)return;
+ const all=read();
+ let savedChanged=false;
+ items.forEach(item=>{
+  const repo=resolverRepoAllDebrid(item);
+  if(!repo||!item.direct_url)return;
+  const magnet=String(item.magnetId||item.magnet_id||'');
+  const path=String(item.filePath||item.file_path||'');
+  const saved=all.find(x=>resolverRepoAllDebrid(x)===repo&&String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
+  if(saved&&saved.direct_url!==item.direct_url){saved.direct_url=item.direct_url;savedChanged=true;}
+ });
+ if(savedChanged)save(all);
+ root.replaceChildren();
  const header=document.getElementById('header');
  if(items[0])updateHero(items[0]);else header.style.backgroundImage='none';
  if(!items.length){emptyState.hidden=false;return}
