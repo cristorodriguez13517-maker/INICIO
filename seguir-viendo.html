@@ -424,11 +424,30 @@ function handleContinueClick(event,item){
  }
  event.preventDefault();
  if(!repo){alert('No puedo identificar el repositorio AllDebrid de esta carátula. Vuelve a cargar Seguir viendo para actualizar sus datos.');return;}
- const url=obtenerEnlaceGuardadoAllDebrid({...item,repo});
- if(!url){alert('No se ha encontrado el enlace directo guardado para esta película o episodio.');return;}
- /* Ejecutar VLC directamente desde el clic original, sin abrir el catálogo
-    ni esperar a una petición asíncrona. */
- abrirEnVLC(url);
+ const registro={...item,repo};
+ const url=obtenerEnlaceGuardadoAllDebrid(registro);
+ if(url){
+  abrirEnVLC(url);
+  return;
+ }
+ /* En la app el JSON del catálogo puede tardar más en descargarse que en
+    el navegador. Si aún no está en caché, cargarlo y usar el puente nativo
+    de VLC al terminar; no redirigir a otra página ni llamar al Worker. */
+ cargarCatalogoAllDebrid(repo).then(datasets=>{
+  const direct=buscarEnlaceDirectoEnRegistros(datasets,registro);
+  if(!direct)throw new Error('No se encontró el enlace directo guardado para este contenido.');
+  registro.direct_url=direct;
+  const all=read();
+  const magnet=String(registro.magnetId||registro.magnet_id||'');
+  const path=String(registro.filePath||registro.file_path||'');
+  const saved=all.find(x=>resolverRepoAllDebrid(x)===repo&&String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
+  if(saved)saved.direct_url=direct;
+  save(all);
+  abrirEnVLC(direct);
+ }).catch(error=>{
+  console.error('SHARKTV Seguir viendo: no se pudo abrir VLC',error);
+  alert(error.message||'No se pudo recuperar el enlace directo.');
+ });
 }
 function getSeriesIdentity(item){
  if(!item)return '';
