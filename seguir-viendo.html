@@ -320,7 +320,7 @@ function buscarEnlaceDirectoEnRegistros(data,item){
   }
  };
  data.forEach(collect);
- const norm=value=>String(value||'').trim().replace(/\\\\/g,'/').replace(/\\/+?/g,'/').toLowerCase();
+ const norm=value=>String(value||'').trim().split(String.fromCharCode(92)).join('/').toLowerCase();
  const urlOf=record=>String(record.direct_url||record.stream_url_manual||record.stream_url||record.url||record.play_url||'').trim();
  const byMagnet=magnet?records.filter(record=>String(record.magnet_id||record.magnetId||'').trim()===magnet):[];
  const exact=byMagnet.filter(record=>!path||norm(record.file_path||record.filePath)===norm(path));
