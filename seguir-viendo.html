@@ -291,6 +291,7 @@ const ALLDEBRID_CATALOG_FILES={
  'ALLDEBRID-KIDS':['peliculas.json','episodios.json']
 };
 const alldebridCatalogCache=new Map();
+const alldebridCatalogData=new Map();
 function cargarCatalogoAllDebrid(repo){
  const key=String(repo||'').toUpperCase();
  if(alldebridCatalogCache.has(key))return alldebridCatalogCache.get(key);
@@ -298,7 +299,7 @@ function cargarCatalogoAllDebrid(repo){
  const promise=Promise.all(files.map(file=>fetch('https://cristorodriguez13517-maker.github.io/'+key+'/'+file,{cache:'force-cache'}).then(response=>{
   if(!response.ok)throw new Error('No se pudo leer '+file+' ('+response.status+')');
   return response.json();
- }))).then(data=>data);
+ }))).then(data=>{alldebridCatalogData.set(key,data);return data;});
  alldebridCatalogCache.set(key,promise);
  promise.catch(()=>alldebridCatalogCache.delete(key));
  return promise;
@@ -337,14 +338,13 @@ function buscarEnlaceDirectoEnRegistros(data,item){
  }
  return '';
 }
-async function obtenerEnlaceGuardadoAllDebrid(item){
+function obtenerEnlaceGuardadoAllDebrid(item){
  const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
  const direct=String(item.direct_url||item.directUrl||item.stream_url_manual||item.stream_url||item.url||'').trim();
  if(direct)return direct;
- const datasets=await cargarCatalogoAllDebrid(repo);
- const url=buscarEnlaceDirectoEnRegistros(datasets,item);
- if(!url)throw new Error('No se encontró un enlace directo guardado que coincida con esta película o episodio. Comprueba que el contenido tenga direct_url en el catálogo.');
- return url;
+ const datasets=alldebridCatalogData.get(repo);
+ if(!datasets)return '';
+ return buscarEnlaceDirectoEnRegistros(datasets,item);
 }
 /* Abrir el enlace directo guardado en VLC, igual que desde los catálogos AllDebrid. */
 function abrirEnVLC(url){
@@ -362,8 +362,7 @@ function abrirEnVLC(url){
   window.location.href=u.href;
  }
 }
-let continueBusy=false;
-async function handleContinueClick(event,item){
+function handleContinueClick(event,item){
  const repoItem=String(item.repo||'').toUpperCase();
  const isAllDebrid=repoItem.startsWith('ALLDEBRID-')||item.player==='VLC';
  if(!isAllDebrid){
@@ -384,19 +383,25 @@ async function handleContinueClick(event,item){
   return;
  }
  event.preventDefault();
- if(continueBusy)return;
- continueBusy=true;
- try{
-  const url=await obtenerEnlaceGuardadoAllDebrid(item);
-  const enlace=new URL(url);
-  if(!['https:','http:'].includes(enlace.protocol)||enlace.username||enlace.password)throw new Error('El enlace directo guardado no es válido.');
-  abrirEnVLC(enlace.href);
- }catch(error){
-  console.error('SHARKTV Seguir viendo / AllDebrid:',error);
-  alert(error.message||'No se pudo abrir el enlace directo guardado.');
- }finally{
-  continueBusy=false;
+ const repo=repoItem.startsWith('ALLDEBRID-')?repoItem:'ALLDEBRID-PELICULAS';
+ let url='';
+ try{url=obtenerEnlaceGuardadoAllDebrid({...item,repo});}
+ catch(error){console.error(error)}
+ if(url){
+  try{abrirEnVLC(url);}
+  catch(error){console.error('SHARKTV Seguir viendo / AllDebrid:',error);alert(error.message||'No se pudo abrir VLC.')}
+  return;
  }
+ /* No se espera a la descarga dentro del gesto de pulsación: Android bloquearía el intent.
+    Se termina la precarga y se pide una segunda pulsación, que abrirá VLC de forma inmediata. */
+ cargarCatalogoAllDebrid(repo).then(()=>{
+  const ready=obtenerEnlaceGuardadoAllDebrid({...item,repo});
+  if(!ready)throw new Error('No se encontró un enlace directo guardado para esta película o episodio en el catálogo.');
+  alert('El enlace ya está preparado. Pulsa de nuevo la carátula para abrir VLC.');
+ }).catch(error=>{
+  console.error('SHARKTV Seguir viendo / AllDebrid:',error);
+  alert(error.message||'No se pudo preparar el enlace directo.');
+ });
 }
 function getSeriesIdentity(item){
  if(!item)return '';
