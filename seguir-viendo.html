@@ -436,16 +436,19 @@ function handleContinueClick(event,item){
  cargarCatalogoAllDebrid(repo).then(datasets=>{
   const direct=buscarEnlaceDirectoEnRegistros(datasets,registro);
   if(!direct)throw new Error('No se encontró el enlace directo guardado para este contenido.');
+  /* Guardar la URL antes del siguiente toque. Android/WebView puede
+     bloquear la apertura de otra app si se intenta después de un fetch. */
   registro.direct_url=direct;
+  item.direct_url=direct;
   const all=read();
   const magnet=String(registro.magnetId||registro.magnet_id||'');
   const path=String(registro.filePath||registro.file_path||'');
-  const saved=all.find(x=>resolverRepoAllDebrid(x)===repo&&String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
+  const saved=all.find(x=>String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
   if(saved)saved.direct_url=direct;
   save(all);
-  abrirEnVLC(direct);
+  alert('Enlace listo. Pulsa de nuevo la carátula para abrir VLC.');
  }).catch(error=>{
-  console.error('SHARKTV Seguir viendo: no se pudo abrir VLC',error);
+  console.error('SHARKTV Seguir viendo: no se pudo recuperar el enlace directo',error);
   alert(error.message||'No se pudo recuperar el enlace directo.');
  });
 }
