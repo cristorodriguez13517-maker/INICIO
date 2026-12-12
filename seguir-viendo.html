@@ -286,39 +286,59 @@ function getFichaUrl(item){
  id=id.split('|')[0];
  return id?base+'?shark_ficha='+encodeURIComponent(id):(item.resumeUrl||base);
 }
-const ALLDEBRID_WORKER_URL='https://alldebrid-vlc.cristorodriguez13517.workers.dev/';
-const ALLDEBRID_TURNSTILE_KEY='0x4AAAAAAGK-CFVW1ivlcFRe';
-let continueTurnstileId=null,continueTurnstileResolve=null,continueTurnstileReject=null,continueBusy=false;
-async function obtenerTokenContinuar(){
- const limit=Date.now()+15000;
- while(!window.turnstile&&Date.now()<limit)await new Promise(r=>setTimeout(r,100));
- if(!window.turnstile)throw new Error('No se pudo cargar la verificación de Cloudflare.');
- let host=document.getElementById('continue-turnstile');
- if(!host){host=document.createElement('div');host.id='continue-turnstile';host.style.cssText='position:fixed;left:-10000px;top:-10000px;width:0;height:0;overflow:hidden';document.body.appendChild(host)}
- if(continueTurnstileId===null){
-  continueTurnstileId=window.turnstile.render(host,{
-   sitekey:ALLDEBRID_TURNSTILE_KEY,action:'reproducir',execution:'execute',size:'invisible',appearance:'interaction-only',
-   callback:token=>{if(continueTurnstileResolve){const done=continueTurnstileResolve;continueTurnstileResolve=null;continueTurnstileReject=null;done(token)}},
-   'error-callback':code=>{if(continueTurnstileReject){const fail=continueTurnstileReject;continueTurnstileResolve=null;continueTurnstileReject=null;fail(new Error('Cloudflare Turnstile: '+(code||'error de verificación')))}},
-   'unsupported-callback':()=>{if(continueTurnstileReject){const fail=continueTurnstileReject;continueTurnstileResolve=null;continueTurnstileReject=null;fail(new Error('Este navegador no admite la verificación de Cloudflare.'))}},
-   'timeout-callback':()=>{if(continueTurnstileReject){const fail=continueTurnstileReject;continueTurnstileResolve=null;continueTurnstileReject=null;fail(new Error('La verificación de Cloudflare ha agotado el tiempo.'))}},
-   'expired-callback':()=>{if(continueTurnstileReject){const fail=continueTurnstileReject;continueTurnstileResolve=null;continueTurnstileReject=null;fail(new Error('La verificación ha caducado. Vuelve a pulsar Continuar.'))}}
-  });
+const ALLDEBRID_CATALOG_FILES={
+ 'ALLDEBRID-PELICULAS':['peliculas.json'],
+ 'ALLDEBRID-SERIES':['episodios.json'],
+ 'ALLDEBRID-KIDS':['peliculas.json','episodios.json']
+};
+const alldebridCatalogCache=new Map();
+function cargarCatalogoAllDebrid(repo){
+ const key=String(repo||'').toUpperCase();
+ if(alldebridCatalogCache.has(key))return alldebridCatalogCache.get(key);
+ const files=ALLDEBRID_CATALOG_FILES[key]||[];
+ const promise=Promise.all(files.map(file=>fetch('https://cristorodriguez13517-maker.github.io/'+key+'/'+file,{cache:'force-cache'}).then(response=>{
+  if(!response.ok)throw new Error('No se pudo leer '+file+' ('+response.status+')');
+  return response.json();
+ }))).then(data=>data);
+ alldebridCatalogCache.set(key,promise);
+ promise.catch(()=>alldebridCatalogCache.delete(key));
+ return promise;
+}
+function prepararCatalogosAllDebrid(items){
+ const repos=[...new Set(items.filter(item=>item&&String(item.repo||'').toUpperCase().startsWith('ALLDEBRID-')).map(item=>String(item.repo).toUpperCase()))];
+ repos.forEach(repo=>cargarCatalogoAllDebrid(repo).catch(error=>console.warn('Precarga de catálogo AllDebrid:',repo,error)));
+}
+function buscarEnlaceDirectoEnRegistros(data,item){
+ const magnet=String(item.magnetId||item.magnet_id||'');
+ const path=String(item.filePath||item.file_path||'');
+ const matches=record=>record&&
+  (!magnet||String(record.magnet_id||record.magnetId||'')===magnet)&&
+  (!path||String(record.file_path||record.filePath||'')===path);
+ const urlOf=record=>String(record&&(record.direct_url||record.stream_url_manual||record.stream_url||record.url||record.play_url)||'').trim();
+ for(const dataset of data){
+  if(Array.isArray(dataset)){
+   const found=dataset.find(matches);
+   if(found&&urlOf(found))return urlOf(found);
+  }else if(dataset&&typeof dataset==='object'){
+   for(const episodes of Object.values(dataset)){
+    if(!Array.isArray(episodes))continue;
+    const found=episodes.find(matches);
+    if(found&&urlOf(found))return urlOf(found);
+   }
+  }
  }
- return new Promise((resolve,reject)=>{
-  continueTurnstileResolve=resolve;continueTurnstileReject=reject;
-  window.turnstile.reset(continueTurnstileId);window.turnstile.execute(continueTurnstileId);
-  setTimeout(()=>{if(continueTurnstileReject===reject){continueTurnstileResolve=null;continueTurnstileReject=null;reject(new Error('La verificación está tardando demasiado.'))}},30000);
- });
+ return '';
 }
-function abrirEnVLC(url){
- const u=new URL(url);
- if(u.protocol!=='https:'&&u.protocol!=='http:')throw new Error('AllDebrid devolvió un enlace no válido.');
- if(/Android/i.test(navigator.userAgent)){
-  const intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme='+u.protocol.slice(0,-1)+';package=org.videolan.vlc;type=video/*;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';
-  location.href=intent;
- }else location.href=u.href;
+async function obtenerEnlaceGuardadoAllDebrid(item){
+ const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
+ const direct=String(item.direct_url||item.directUrl||item.stream_url||item.url||'').trim();
+ if(direct)return direct;
+ const datasets=await cargarCatalogoAllDebrid(repo);
+ const url=buscarEnlaceDirectoEnRegistros(datasets,item);
+ if(!url)throw new Error('No se encontró un enlace directo guardado para este contenido en el repositorio AllDebrid. Comprueba que el magnet y la ruta del archivo coinciden con el catálogo.');
+ return url;
 }
+let continueBusy=false;
 async function handleContinueClick(event,item){
  const repoItem=String(item.repo||'').toUpperCase();
  const isAllDebrid=repoItem.startsWith('ALLDEBRID-')||item.player==='VLC';
@@ -333,52 +353,25 @@ async function handleContinueClick(event,item){
    if(isYoutubeHost&&window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'){
     window.SharkAndroid.openYoutube(url.href);
    }else if(isYoutubeHost&&/Android/i.test(navigator.userAgent)){
-    // Desde Chrome u otro navegador Android, solicitar directamente la app oficial de YouTube.
     const intent='intent://'+url.host+url.pathname+url.search+url.hash+'#Intent;scheme=https;package=com.google.android.youtube;end';
     location.href=intent;
-   }else{
-    location.href=url.href;
-   }
+   }else location.href=url.href;
   }catch(error){console.error('No se pudo abrir el contenido:',error)}
   return;
  }
  event.preventDefault();
  if(continueBusy)return;
- if(!item.magnetId||!item.filePath){alert('Este elemento no tiene guardados el identificador y el archivo de AllDebrid. Abre su ficha y vuelve a seleccionarlo para actualizar Seguir viendo.');return}
  continueBusy=true;
  try{
-  const token=await obtenerTokenContinuar();
-  const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
-  const catalogos={
-   'ALLDEBRID-PELICULAS':'peliculas',
-   'ALLDEBRID-SERIES':'series',
-   'ALLDEBRID-KIDS':'kids'
-  };
-  const catalogo=catalogos[repo];
-  if(!catalogo)throw new Error('No se reconoce el catálogo de este contenido. Abre su ficha y vuelve a intentarlo.');
-  const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({catalogo,tipo:item.kind||'movie',magnet_id:String(item.magnetId),file_path:String(item.filePath),token})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||!result.url)throw new Error(result.error||'AllDebrid no ha podido generar el enlace directo.');
-
-  // En la APK SHARKTV el enlace se entrega al reproductor Media3 integrado.
-  // No se lanza VLC ni se navega a una URL de descarga.
-  if(window.SharkAndroid&&typeof window.SharkAndroid.playWithProgress==='function'){
-   const poster=getPosterUrl(item);
-   const title=String(item.title||item.name||'SHARKTV');
-   const details=[item.genre||item.genres||'',item.ageRating||item.age||''].filter(Boolean).join(' | ');
-   window.SharkAndroid.playWithProgress(
-    String(result.url),title,poster,details,JSON.stringify(item)
-   );
-  }else{
-   // En navegador externo se conserva el comportamiento web anterior.
-   abrirEnVLC(result.url);
-  }
+  const url=await obtenerEnlaceGuardadoAllDebrid(item);
+  const enlace=new URL(url);
+  if(!['https:','http:'].includes(enlace.protocol)||enlace.username||enlace.password)throw new Error('El enlace directo guardado no es válido.');
+  abrirEnVLC(enlace.href);
  }catch(error){
   console.error('SHARKTV Seguir viendo / AllDebrid:',error);
-  alert(error.message||'No se pudo abrir el enlace directo en VLC.');
+  alert(error.message||'No se pudo abrir el enlace directo guardado.');
  }finally{
   continueBusy=false;
-  if(window.turnstile&&continueTurnstileId!==null)window.turnstile.reset(continueTurnstileId);
  }
 }
 function getSeriesIdentity(item){
@@ -410,7 +403,7 @@ function getVisibleItems(items){
  return visible;
 }
 function render(){
- const items=getVisibleItems(read());root.replaceChildren();
+ const items=getVisibleItems(read());root.replaceChildren();prepararCatalogosAllDebrid(items);
  const header=document.getElementById('header');
  if(items[0])updateHero(items[0]);else header.style.backgroundImage='none';
  if(!items.length){emptyState.hidden=false;return}
