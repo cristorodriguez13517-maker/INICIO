@@ -308,33 +308,42 @@ function prepararCatalogosAllDebrid(items){
  repos.forEach(repo=>cargarCatalogoAllDebrid(repo).catch(error=>console.warn('Precarga de catálogo AllDebrid:',repo,error)));
 }
 function buscarEnlaceDirectoEnRegistros(data,item){
- const magnet=String(item.magnetId||item.magnet_id||'');
- const path=String(item.filePath||item.file_path||'');
- const matches=record=>record&&
-  (!magnet||String(record.magnet_id||record.magnetId||'')===magnet)&&
-  (!path||String(record.file_path||record.filePath||'')===path);
- const urlOf=record=>String(record&&(record.direct_url||record.stream_url_manual||record.stream_url||record.url||record.play_url)||'').trim();
- for(const dataset of data){
-  if(Array.isArray(dataset)){
-   const found=dataset.find(matches);
-   if(found&&urlOf(found))return urlOf(found);
-  }else if(dataset&&typeof dataset==='object'){
-   for(const episodes of Object.values(dataset)){
-    if(!Array.isArray(episodes))continue;
-    const found=episodes.find(matches);
-    if(found&&urlOf(found))return urlOf(found);
-   }
+ const magnet=String(item.magnetId||item.magnet_id||'').trim();
+ const path=String(item.filePath||item.file_path||'').trim().replace(/\\\\/g,'/');
+ if(!magnet&&!path)return '';
+ const records=[];
+ const collect=value=>{
+  if(Array.isArray(value)){value.forEach(collect);return;}
+  if(value&&typeof value==='object'){
+   if(value.direct_url||value.stream_url_manual||value.stream_url||value.url||value.play_url)records.push(value);
+   else Object.values(value).forEach(collect);
   }
+ };
+ data.forEach(collect);
+ const norm=value=>String(value||'').trim().replace(/\\\\/g,'/').replace(/\\/+?/g,'/').toLowerCase();
+ const urlOf=record=>String(record.direct_url||record.stream_url_manual||record.stream_url||record.url||record.play_url||'').trim();
+ const byMagnet=magnet?records.filter(record=>String(record.magnet_id||record.magnetId||'').trim()===magnet):[];
+ const exact=byMagnet.filter(record=>!path||norm(record.file_path||record.filePath)===norm(path));
+ if(exact.length===1)return urlOf(exact[0]);
+ if(exact.length>1){
+  const urls=[...new Set(exact.map(urlOf).filter(Boolean))];
+  if(urls.length===1)return urls[0];
+ }
+ /* Si la ruta guardada cambió de formato, aceptar el magnet solo cuando identifica un único archivo. */
+ if(byMagnet.length===1)return urlOf(byMagnet[0]);
+ if(!magnet&&path){
+  const byPath=records.filter(record=>norm(record.file_path||record.filePath)===norm(path));
+  if(byPath.length===1)return urlOf(byPath[0]);
  }
  return '';
 }
 async function obtenerEnlaceGuardadoAllDebrid(item){
  const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
- const direct=String(item.direct_url||item.directUrl||item.stream_url||item.url||'').trim();
+ const direct=String(item.direct_url||item.directUrl||item.stream_url_manual||item.stream_url||item.url||'').trim();
  if(direct)return direct;
  const datasets=await cargarCatalogoAllDebrid(repo);
  const url=buscarEnlaceDirectoEnRegistros(datasets,item);
- if(!url)throw new Error('No se encontró un enlace directo guardado para este contenido en el repositorio AllDebrid. Comprueba que el magnet y la ruta del archivo coinciden con el catálogo.');
+ if(!url)throw new Error('No se encontró un enlace directo guardado que coincida con esta película o episodio. Comprueba que el contenido tenga direct_url en el catálogo.');
  return url;
 }
 /* Abrir el enlace directo guardado en VLC, igual que desde los catálogos AllDebrid. */
@@ -343,15 +352,14 @@ function abrirEnVLC(url){
  const u=new URL(String(url).trim());
  if(!['https:','http:'].includes(u.protocol)||!u.hostname||u.username||u.password)throw new Error('Enlace de reproducción no válido.');
  if(window.SharkAndroid&&typeof window.SharkAndroid.play==='function'){
-  window.SharkAndroid.play(u.href);
-  return;
+  try{window.SharkAndroid.play(u.href);return;}catch(error){console.warn('No se pudo usar el reproductor integrado; se intentará abrir VLC.',error);}
  }
  if(/Android/i.test(navigator.userAgent)){
   const fallback=encodeURIComponent('https://play.google.com/store/apps/details?id=org.videolan.vlc');
-  const intent='intent://'+u.host+u.pathname+u.search+u.hash+'#Intent;scheme='+u.protocol.replace(':','')+';package=org.videolan.vlc;type=video/*;S.browser_fallback_url='+fallback+';end';
+  const intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=org.videolan.vlc;type=video/*;S.browser_fallback_url='+fallback+';end';
   window.location.href=intent;
  }else{
-  window.open(u.href,'_blank','noopener');
+  window.location.href=u.href;
  }
 }
 let continueBusy=false;
