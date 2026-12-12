@@ -467,7 +467,7 @@ async function render(){
  const items=getVisibleItems(read());
  /* Cargar y asociar las URL antes de mostrar las carátulas. Así el toque
     del mando o de la pantalla siempre abre VLC dentro del gesto original. */
- const repos=[...new Set(items.map(item=>resolverRepoAllDebrid(item)).filter(Boolean))];
+ const repos=[...new Set(items.filter(item=>!item.direct_url&&!item.directUrl&&!item.stream_url_manual&&!item.stream_url&&!item.url).map(item=>resolverRepoAllDebrid(item)).filter(Boolean))];
  await Promise.allSettled(repos.map(async repo=>{
   const datasets=await cargarCatalogoAllDebrid(repo);
   items.forEach(item=>{
