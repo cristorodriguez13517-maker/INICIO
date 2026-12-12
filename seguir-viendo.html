@@ -424,14 +424,11 @@ function handleContinueClick(event,item){
  }
  event.preventDefault();
  if(!repo){alert('No puedo identificar el repositorio AllDebrid de esta carátula. Vuelve a cargar Seguir viendo para actualizar sus datos.');return;}
- /* En la app, delegar la reproducción al propio catálogo: usa el mismo
-    puente nativo y el mismo lanzamiento de VLC que funciona al entrar
-    directamente en Películas, Series y Kids. El catálogo lee direct_url
-    del registro y no genera ni renueva enlaces durante la reproducción. */
- const catalogUrl=getExternalPlaybackUrl({...item,repo});
- if(!catalogUrl||catalogUrl==='#'){alert('No se pudo localizar el catálogo de reproducción de '+repo+'.');return;}
- try{window.location.href=catalogUrl;}
- catch(error){console.error('SHARKTV Seguir viendo / AllDebrid:',error);alert(error.message||'No se pudo abrir el catálogo de reproducción.')}
+ const url=obtenerEnlaceGuardadoAllDebrid({...item,repo});
+ if(!url){alert('No se ha encontrado el enlace directo guardado para esta película o episodio.');return;}
+ /* Ejecutar VLC directamente desde el clic original, sin abrir el catálogo
+    ni esperar a una petición asíncrona. */
+ abrirEnVLC(url);
 }
 function getSeriesIdentity(item){
  if(!item)return '';
