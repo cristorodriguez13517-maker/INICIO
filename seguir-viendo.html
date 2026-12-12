@@ -334,14 +334,16 @@ function buscarEnlaceDirectoEnRegistros(data,item){
  const path=String(item.filePath||item.file_path||'').trim().replace(/\\\\/g,'/');
  if(!magnet&&!path)return '';
  const records=[];
+ const visited=new WeakSet();
  const collect=value=>{
+  if(!value||typeof value!=='object'||visited.has(value))return;
+  visited.add(value);
   if(Array.isArray(value)){value.forEach(collect);return;}
-  if(value&&typeof value==='object'){
-   if(value.direct_url||value.stream_url_manual||value.stream_url||value.url||value.play_url)records.push(value);
-   else Object.values(value).forEach(collect);
-  }
+  if(value.direct_url||value.stream_url_manual||value.stream_url||value.url||value.play_url)records.push(value);
+  Object.values(value).forEach(collect);
  };
- data.forEach(collect);
+ /* Los JSON de episodios pueden ser objetos agrupados por serie, no solo arrays. */
+ collect(data);
  const norm=value=>String(value||'').trim().split(String.fromCharCode(92)).join('/').toLowerCase();
  const urlOf=record=>String(record.direct_url||record.stream_url_manual||record.stream_url||record.url||record.play_url||'').trim();
  const byMagnet=magnet?records.filter(record=>String(record.magnet_id||record.magnetId||'').trim()===magnet):[];
