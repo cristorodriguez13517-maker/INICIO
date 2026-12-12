@@ -305,18 +305,19 @@ function cargarCatalogoAllDebrid(repo){
  return promise;
 }
 function prepararCatalogosAllDebrid(items){
- const repos=[...new Set(items.filter(item=>item&&String(item.repo||'').toUpperCase().startsWith('ALLDEBRID-')).map(item=>String(item.repo).toUpperCase()))];
+ const repoOf=item=>resolverRepoAllDebrid(item);
+ const repos=[...new Set(items.map(repoOf).filter(Boolean))];
  repos.forEach(repo=>{
   cargarCatalogoAllDebrid(repo).then(datasets=>{
    let changed=false;
    items.forEach(item=>{
-    if(String(item.repo||'').toUpperCase()!==repo||item.direct_url||item.directUrl)return;
+    if(repoOf(item)!==repo||item.direct_url||item.directUrl)return;
     const direct=buscarEnlaceDirectoEnRegistros(datasets,item);
     if(direct){item.direct_url=direct;changed=true;}
    });
    if(changed){
-    const keyOf=item=>[String(item.repo||'').toUpperCase(),String(item.magnetId||item.magnet_id||''),String(item.filePath||item.file_path||'')].join('|');
-    const links=new Map(items.filter(item=>item.direct_url&&String(item.repo||'').toUpperCase()===repo).map(item=>[keyOf(item),item.direct_url]));
+    const keyOf=item=>[repoOf(item)||String(item.repo||'').toUpperCase(),String(item.magnetId||item.magnet_id||''),String(item.filePath||item.file_path||'')].join('|');
+    const links=new Map(items.filter(item=>item.direct_url&&repoOf(item)===repo).map(item=>[keyOf(item),item.direct_url]));
     const all=read();
     let savedChanged=false;
     all.forEach(saved=>{
