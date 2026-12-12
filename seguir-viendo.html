@@ -315,15 +315,15 @@ function prepararCatalogosAllDebrid(items){
     if(direct){item.direct_url=direct;changed=true;}
    });
    if(changed){
+    const keyOf=item=>[String(item.repo||'').toUpperCase(),String(item.magnetId||item.magnet_id||''),String(item.filePath||item.file_path||'')].join('|');
+    const links=new Map(items.filter(item=>item.direct_url&&String(item.repo||'').toUpperCase()===repo).map(item=>[keyOf(item),item.direct_url]));
     const all=read();
+    let savedChanged=false;
     all.forEach(saved=>{
-     const sameRepo=String(saved.repo||'').toUpperCase()===repo;
-     const sameMagnet=String(saved.magnetId||saved.magnet_id||'')===String(items.find(x=>x.direct_url&&String(x.repo||'').toUpperCase()===repo&&String(x.magnetId||x.magnet_id||'')===String(saved.magnetId||saved.magnet_id||''))?.magnetId||saved.magnetId||saved.magnet_id||'');
-     if(!sameRepo||!sameMagnet)return;
-     const match=items.find(item=>String(item.repo||'').toUpperCase()===repo&&String(item.magnetId||item.magnet_id||'')===String(saved.magnetId||saved.magnet_id||'')&&String(item.filePath||item.file_path||'')===String(saved.filePath||saved.file_path||''));
-     if(match&&match.direct_url)saved.direct_url=match.direct_url;
+     const direct=links.get(keyOf(saved));
+     if(direct&&saved.direct_url!==direct){saved.direct_url=direct;savedChanged=true;}
     });
-    save(all);
+    if(savedChanged)save(all);
    }
   }).catch(error=>console.warn('No se pudieron asociar los enlaces directos del repositorio '+repo+':',error));
  });
