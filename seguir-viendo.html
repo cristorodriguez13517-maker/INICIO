@@ -376,17 +376,18 @@ function abrirEnVLC(url){
   const u=new URL(String(url).trim());
   if(u.protocol==='http:')u.protocol='https:';
   if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw new Error('Enlace de reproducción no válido');
+  if(/Android/i.test(navigator.userAgent)){
+   /* En SHARKTV Android, dirigir explícitamente el enlace a VLC.
+      No dejar que el WebView lo reproduzca ni lo abra en el navegador. */
+   const intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=org.videolan.vlc;type=video/*;end';
+   window.location.href=intent;
+   return;
+  }
   if(window.SharkAndroid&&typeof window.SharkAndroid.play==='function'){
    window.SharkAndroid.play(u.href);
    return;
   }
-  if(/Android/i.test(navigator.userAgent)){
-   const fallback=encodeURIComponent('https://play.google.com/store/apps/details?id=org.videolan.vlc');
-   const intent='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=org.videolan.vlc;type=video/*;S.browser_fallback_url='+fallback+';end';
-   window.location.href=intent;
-  }else{
-   window.open(u.href,'_blank','noopener');
-  }
+  window.open(u.href,'_blank','noopener');
  }catch(e){console.error('No se pudo iniciar la reproducción:',e);alert(e.message||'No se pudo enviar el enlace a VLC.')}
 }
 function resolverRepoAllDebrid(item){
