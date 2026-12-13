@@ -286,6 +286,66 @@ function getFichaUrl(item){
  id=id.split('|')[0];
  return id?base+'?shark_ficha='+encodeURIComponent(id):(item.resumeUrl||base);
 }
+const ALLDEBRID_CATALOG_FILES={
+ 'ALLDEBRID-PELICULAS':'peliculas.json',
+ 'ALLDEBRID-SERIES':'episodios.json',
+ 'ALLDEBRID-KIDS':'peliculas.json'
+};
+const alldebridCatalogCache=new Map();
+function cargarCatalogoDirecto(repo){
+ const file=ALLDEBRID_CATALOG_FILES[repo];
+ if(!file)return Promise.resolve([]);
+ if(!alldebridCatalogCache.has(repo)){
+  const url='https://cristorodriguez13517-maker.github.io/'+repo+'/'+file;
+  const request=fetch(url,{cache:'default'}).then(response=>{
+   if(!response.ok)throw new Error('No se pudo leer el catálogo '+repo);
+   return response.json();
+  }).then(data=>{
+   const records=[];
+   const visit=value=>{
+    if(Array.isArray(value)){value.forEach(visit);return}
+    if(!value||typeof value!=='object')return;
+    if(value.magnet_id||value.magnetId)records.push(value);
+    else Object.values(value).forEach(visit);
+   };
+   visit(data);
+   return records;
+  }).catch(error=>{
+   alldebridCatalogCache.delete(repo);
+   throw error;
+  });
+  alldebridCatalogCache.set(repo,request);
+ }
+ return alldebridCatalogCache.get(repo);
+}
+function obtenerDirectUrlRegistro(item,records){
+ const magnet=String(item.magnetId||item.magnet_id||'').trim();
+ const path=String(item.filePath||item.file_path||'').trim();
+ if(!magnet||!path)return '';
+ const normalize=value=>String(value||'').replace(/\\\\/g,'/').trim().toLowerCase();
+ const match=records.find(record=>
+  String(record.magnet_id||record.magnetId||'').trim()===magnet&&
+  normalize(record.file_path||record.filePath)===normalize(path)
+ );
+ return String(match&&(match.direct_url||match.stream_url_manual||match.stream_url||match.url||match.play_url)||'').trim();
+}
+function prepararCatalogosDirectos(items){
+ const repos=new Set(items.map(item=>String(item&&item.repo||'').toUpperCase()).filter(repo=>ALLDEBRID_CATALOG_FILES[repo]));
+ repos.forEach(repo=>cargarCatalogoDirecto(repo).catch(error=>console.warn('Precarga AllDebrid:',error)));
+}
+function reproducirEnPlayerShark(item,url){
+ const safeUrl=new URL(String(url||'').trim());
+ if(!['https:','http:'].includes(safeUrl.protocol)||safeUrl.username||safeUrl.password)throw new Error('El enlace directo del catálogo no es válido.');
+ if(window.SharkAndroid&&typeof window.SharkAndroid.playWithProgress==='function'){
+  const poster=getPosterUrl(item);
+  const title=String(item.title||item.name||'SHARKTV');
+  const details=[item.genre||item.genres||'',item.ageRating||item.age||''].filter(Boolean).join(' | ');
+  window.SharkAndroid.playWithProgress(safeUrl.href,title,poster,details,JSON.stringify(item));
+  return true;
+ }
+ abrirEnVLC(safeUrl.href);
+ return true;
+}
 const ALLDEBRID_WORKER_URL='https://alldebrid-vlc.cristorodriguez13517.workers.dev/';
 const ALLDEBRID_TURNSTILE_KEY='0x4AAAAAAGK-CFVW1ivlcFRe';
 let continueTurnstileId=null,continueTurnstileResolve=null,continueTurnstileReject=null,continueBusy=false;
@@ -333,7 +393,6 @@ async function handleContinueClick(event,item){
    if(isYoutubeHost&&window.SharkAndroid&&typeof window.SharkAndroid.openYoutube==='function'){
     window.SharkAndroid.openYoutube(url.href);
    }else if(isYoutubeHost&&/Android/i.test(navigator.userAgent)){
-    // Desde Chrome u otro navegador Android, solicitar directamente la app oficial de YouTube.
     const intent='intent://'+url.host+url.pathname+url.search+url.hash+'#Intent;scheme=https;package=com.google.android.youtube;end';
     location.href=intent;
    }else{
@@ -344,11 +403,25 @@ async function handleContinueClick(event,item){
  }
  event.preventDefault();
  if(continueBusy)return;
- if(!item.magnetId||!item.filePath){alert('Este elemento no tiene guardados el identificador y el archivo de AllDebrid. Abre su ficha y vuelve a seleccionarlo para actualizar Seguir viendo.');return}
+ if(!item.magnetId&&!item.magnet_id||!item.filePath&&!item.file_path){alert('Este elemento no tiene guardados el identificador y el archivo de AllDebrid. Abre su ficha y vuelve a seleccionarlo para actualizar Seguir viendo.');return}
  continueBusy=true;
  try{
+  const repo=repoItem.startsWith('ALLDEBRID-')?repoItem:'ALLDEBRID-PELICULAS';
+  let directUrl='';
+  try{
+   const records=await cargarCatalogoDirecto(repo);
+   directUrl=obtenerDirectUrlRegistro(item,records);
+  }catch(error){
+   console.warn('No se pudo consultar el enlace directo guardado:',error);
+  }
+  if(directUrl){
+   reproducirEnPlayerShark(item,directUrl);
+   return;
+  }
+
+  // Si el catálogo aún no tiene un enlace directo, conservar el flujo seguro
+  // anterior para que el Worker pueda generarlo y abrirlo en el reproductor integrado.
   const token=await obtenerTokenContinuar();
-  const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
   const catalogos={
    'ALLDEBRID-PELICULAS':'peliculas',
    'ALLDEBRID-SERIES':'series',
@@ -356,26 +429,13 @@ async function handleContinueClick(event,item){
   };
   const catalogo=catalogos[repo];
   if(!catalogo)throw new Error('No se reconoce el catálogo de este contenido. Abre su ficha y vuelve a intentarlo.');
-  const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({catalogo,tipo:item.kind||'movie',magnet_id:String(item.magnetId),file_path:String(item.filePath),token})});
+  const response=await fetch(ALLDEBRID_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({catalogo,tipo:item.kind||'movie',magnet_id:String(item.magnetId||item.magnet_id),file_path:String(item.filePath||item.file_path),token})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.url)throw new Error(result.error||'AllDebrid no ha podido generar el enlace directo.');
-
-  // En la APK SHARKTV el enlace se entrega al reproductor Media3 integrado.
-  // No se lanza VLC ni se navega a una URL de descarga.
-  if(window.SharkAndroid&&typeof window.SharkAndroid.playWithProgress==='function'){
-   const poster=getPosterUrl(item);
-   const title=String(item.title||item.name||'SHARKTV');
-   const details=[item.genre||item.genres||'',item.ageRating||item.age||''].filter(Boolean).join(' | ');
-   window.SharkAndroid.playWithProgress(
-    String(result.url),title,poster,details,JSON.stringify(item)
-   );
-  }else{
-   // En navegador externo se conserva el comportamiento web anterior.
-   abrirEnVLC(result.url);
-  }
+  reproducirEnPlayerShark(item,result.url);
  }catch(error){
   console.error('SHARKTV Seguir viendo / AllDebrid:',error);
-  alert(error.message||'No se pudo abrir el enlace directo en VLC.');
+  alert(error.message||'No se pudo abrir el enlace directo.');
  }finally{
   continueBusy=false;
   if(window.turnstile&&continueTurnstileId!==null)window.turnstile.reset(continueTurnstileId);
@@ -410,7 +470,7 @@ function getVisibleItems(items){
  return visible;
 }
 function render(){
- const items=getVisibleItems(read());root.replaceChildren();
+ const items=getVisibleItems(read());prepararCatalogosDirectos(items);root.replaceChildren();
  const header=document.getElementById('header');
  if(items[0])updateHero(items[0]);else header.style.backgroundImage='none';
  if(!items.length){emptyState.hidden=false;return}
