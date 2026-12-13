@@ -145,42 +145,49 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 
 
 
-/* Seguir viendo: misma distribución vertical que los catálogos PELICULAS, SERIES y KIDS. */
+/* Seguir viendo: mismas medidas móviles que los catálogos PELICULAS, SERIES y KIDS. */
 @media screen and (max-width:600px) and (orientation:portrait){
- .content{padding-left:8px!important;padding-right:8px!important}
+ .content{padding-left:0!important;padding-right:0!important}
  .movie-row{
   display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,100px))!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   grid-auto-flow:row!important;
+  grid-template-rows:150px!important;
   grid-auto-rows:150px!important;
-  justify-content:space-between!important;
-  gap:6px!important;
+  justify-content:stretch!important;
+  gap:8px!important;
   width:100%!important;
   max-width:100%!important;
+  height:auto!important;
+  min-height:158px!important;
+  max-height:none!important;
   margin-left:auto!important;
   margin-right:auto!important;
-  padding:0 0 12px!important;
+  padding:3px 4px 5px!important;
+  box-sizing:border-box!important;
   overflow:visible!important;
   touch-action:pan-y!important;
   align-content:start!important;
   align-items:start!important;
  }
  .movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within{
-  width:100px!important;min-width:0!important;max-width:100px!important;flex:initial!important;
+  display:block!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;flex:initial!important;
   height:150px!important;min-height:150px!important;max-height:150px!important;
  }
  .poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active{
-  display:block!important;width:100px!important;min-width:0!important;max-width:100px!important;
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
   height:150px!important;min-height:150px!important;max-height:150px!important;
   aspect-ratio:auto!important;overflow:hidden!important;
  }
  .poster{
-  display:block!important;position:relative!important;width:100px!important;height:150px!important;
-  min-width:0!important;max-width:100px!important;overflow:hidden!important;border-radius:12px!important;
+  display:block!important;position:relative!important;width:100%!important;height:150px!important;
+  min-width:0!important;max-width:100%!important;min-height:150px!important;max-height:150px!important;
+  overflow:hidden!important;border-radius:12px!important;
  }
  .poster img{
-  display:block!important;width:100px!important;height:150px!important;
-  min-width:0!important;max-width:100px!important;min-height:150px!important;max-height:150px!important;
+  display:block!important;width:100%!important;height:150px!important;
+  min-width:0!important;max-width:100%!important;min-height:150px!important;max-height:150px!important;
   object-fit:cover!important;border-radius:12px!important;
  }
  .movie-card.selected:not(.actions-focused) .poster,
