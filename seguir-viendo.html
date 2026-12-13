@@ -463,7 +463,8 @@ function getVisibleItems(items){
 }
 function render(){
  const items=getVisibleItems(read());
- /* Las URL directas ya viajan guardadas dentro de cada elemento. */
+ /* Completar los registros antiguos con la URL directa ya publicada en los catálogos. */
+ prepararCatalogosAllDebrid(items);
  root.replaceChildren();
  const header=document.getElementById('header');
  if(items[0])updateHero(items[0]);else header.style.backgroundImage='none';
@@ -473,7 +474,7 @@ function render(){
   const card=document.createElement('article');card.className='movie-card';card.tabIndex=0;card.dataset.search=String((item.title||'')+' '+(item.repo||'')).toLocaleLowerCase('es');card.addEventListener('focusin',e=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');card.classList.toggle('actions-focused',!!e.target.closest('.actions,.remove-overlay'));updateHero(item)});card.addEventListener('mouseenter',()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');updateHero(item)});card.setAttribute('role','group');card.setAttribute('aria-label',(item.title||'Contenido')+'; usa las flechas para moverte y Enter para continuar');
   const playbackUrl=getExternalPlaybackUrl(item);
   const selectCard=()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');card.classList.remove('actions-focused');updateHero(item)};const selectRemove=()=>{root.querySelectorAll('.movie-card.selected').forEach(x=>x.classList.remove('selected'));card.classList.add('selected','actions-focused');updateHero(item)};
-  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target='_self';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('pointerdown',selectCard);poster.addEventListener('click',e=>handleContinueClick(e,item),true);
+  const poster=document.createElement('a');poster.className='poster-link';poster.href=playbackUrl;poster.target='_self';poster.setAttribute('aria-label','Reproducir '+(item.title||'contenido'));poster.addEventListener('pointerdown',selectCard);let playbackStartedFromPointer=false;poster.addEventListener('pointerup',e=>{if(!e.isPrimary||e.button!==0)return;playbackStartedFromPointer=true;handleContinueClick(e,item)},true);poster.addEventListener('click',e=>{if(playbackStartedFromPointer){playbackStartedFromPointer=false;e.preventDefault();e.stopImmediatePropagation();return;}handleContinueClick(e,item)},true);
   const posterBox=document.createElement('div');posterBox.className='poster';
   const posterUrl=getPosterUrl(item);if(posterUrl){const img=document.createElement('img');img.src=posterUrl;img.alt=item.title||'Carátula';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.remove();if(!posterBox.querySelector('img'))posterBox.classList.add('poster-unavailable')},{once:true});posterBox.append(img)}else{posterBox.classList.add('poster-unavailable')}
   const episodeText=[item.episodeLabel,item.title,item.id].filter(Boolean).join(' ');const episodeMatch=episodeText.match(/(?:^|\b)T\s*(\d+)\s*(?:·|-|–|_)\s*(?:E|C)\s*(\d+)\b/i)||episodeText.match(/\bT\s*(\d+)\s*[- ]\s*E\s*(\d+)\b/i)||episodeText.match(/S\s*(\d+)\s*E\s*(\d+)/i)||((item.season!=null||item.seasonNumber!=null)&&(item.episode!=null||item.episodeNumber!=null)?[null,String(item.season??item.seasonNumber),String(item.episode??item.episodeNumber)]:null);
