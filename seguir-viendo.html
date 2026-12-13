@@ -558,15 +558,12 @@ document.addEventListener('keydown',e=>{
  const removeButton=card.querySelector('.remove-overlay button');
  const onRemove=target===removeButton;
  if(ok){
-  // En Android TV/WebView el mando puede enviar KEYCODE_DPAD_CENTER
-  // sin generar el click nativo del enlace. Activar la carátula aquí,
-  // dentro del gesto real del usuario, para que SharkAndroid.play se ejecute.
-  if(target===card|| (poster&&target&&target.closest&&target.closest('.poster-link'))){
-   e.preventDefault();
-   if(poster)poster.click();
-   return;
-  }
-  // Deja que el botón de quitar ejecute su acción de forma nativa.
+  // Si el foco está en la tarjeta o en cualquier parte de la carátula,
+  // convertir OK del mando en un click real del enlace de reproducción.
+  // No interceptar OK cuando el foco está en el botón de quitar.
+  if(onRemove)return;
+  e.preventDefault();
+  if(poster)poster.click();
   return;
  }
  e.preventDefault();
