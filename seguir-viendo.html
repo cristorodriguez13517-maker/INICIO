@@ -143,24 +143,18 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 }
 
 
-/* Marco de selección adaptable para la versión vertical: rodea el contenedor
-   completo de cada carátula, sin depender de las dimensiones del archivo de imagen. */
+/* Marco vertical dibujado sobre la caja real de la carátula, no sobre el enlace. */
 @media(max-width:600px){
- .poster-link{position:relative;isolation:isolate}
- .poster-link::after{
-  content:"";position:absolute;inset:0;z-index:6;box-sizing:border-box;
-  border:3px solid transparent;border-radius:inherit;pointer-events:none;
+ .poster-link{display:block;position:relative}
+ .poster{position:relative;display:block;width:100%!important;height:100%!important;overflow:hidden;border-radius:12px}
+ .poster img{display:block;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:12px!important}
+ .movie-card.selected:not(.actions-focused) .poster,
+ .movie-card:focus-visible:not(.actions-focused) .poster,
+ .poster-link:focus .poster,.poster-link:focus-visible .poster,
+ .poster-link:active .poster{
+  outline:3px solid #e50914!important;outline-offset:-3px!important;
  }
- .movie-card.selected:not(.actions-focused) .poster-link::after,
- .poster-link:focus::after,.poster-link:focus-visible::after,
- .poster-link:active::after{border-color:#e50914}
- .movie-card.selected .poster img,
- .movie-card:focus-visible .poster img,
- .poster-link:focus img,.poster-link:focus-visible img,
- .poster-link:active img{
-  outline:none!important;border:0!important;box-shadow:none!important;
- }
- .movie-card.actions-focused .poster-link::after{border-color:transparent!important}
+ .movie-card.actions-focused .poster{outline:none!important}
 }
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
