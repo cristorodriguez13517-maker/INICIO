@@ -143,6 +143,53 @@ h1{font-size:21px;margin:0 0 3px}.sub{font-size:13px;line-height:1.5;color:#ddd;
 }
 
 
+
+
+/* Seguir viendo: misma distribución vertical que los catálogos PELICULAS, SERIES y KIDS. */
+@media screen and (max-width:600px) and (orientation:portrait){
+ .content{padding-left:8px!important;padding-right:8px!important}
+ .movie-row{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-rows:auto!important;
+  gap:6px!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  padding:0 0 12px!important;
+  overflow:visible!important;
+  touch-action:pan-y!important;
+  align-content:start!important;
+  align-items:start!important;
+ }
+ .movie-card,.movie-card.selected,.movie-card:focus,.movie-card:focus-visible,.movie-card:focus-within{
+  width:100%!important;min-width:0!important;max-width:100%!important;flex:initial!important;
+ }
+ .poster-link,.poster-link:focus,.poster-link:focus-visible,.poster-link:active{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:140/194!important;overflow:hidden!important;
+ }
+ .poster{
+  display:block!important;position:relative!important;width:100%!important;height:100%!important;
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;border-radius:12px!important;
+ }
+ .poster img{
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:0!important;max-width:100%!important;min-height:0!important;max-height:none!important;
+  object-fit:cover!important;border-radius:12px!important;
+ }
+ .movie-card.selected:not(.actions-focused) .poster,
+ .movie-card:focus-visible:not(.actions-focused) .poster,
+ .poster-link:focus .poster,.poster-link:focus-visible .poster,
+ .poster-link:active .poster{
+  outline:3px solid #e50914!important;outline-offset:-3px!important;
+ }
+ .movie-card.actions-focused .poster{outline:none!important}
+}
+
 /* Marco vertical dibujado sobre la caja real de la carátula, no sobre el enlace. */
 @media(max-width:600px){
  .poster-link{display:block;position:relative}
