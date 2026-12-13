@@ -362,12 +362,11 @@ function buscarEnlaceDirectoEnRegistros(data,item){
  return '';
 }
 function obtenerEnlaceGuardadoAllDebrid(item){
- const repo=String(item.repo||'ALLDEBRID-PELICULAS').toUpperCase();
- const direct=String(item.direct_url||item.directUrl||item.stream_url_manual||item.stream_url||item.url||'').trim();
- if(direct)return direct;
- const datasets=alldebridCatalogData.get(repo);
- if(!datasets)return '';
- return buscarEnlaceDirectoEnRegistros(datasets,item);
+ /* Seguir viendo solo utiliza la URL directa guardada en el propio elemento.
+    No consulta catálogos ni intenta reconstruir el enlace al reproducir. */
+ return String(item&&(
+  item.direct_url||item.directUrl||item.stream_url_manual||item.stream_url
+ )||'').trim();
 }
 /* Abrir el enlace directo guardado en VLC, igual que desde los catálogos AllDebrid. */
 function abrirEnVLC(url){
@@ -462,33 +461,9 @@ function getVisibleItems(items){
  }
  return visible;
 }
-let renderVersion=0;
-async function render(){
- const version=++renderVersion;
+function render(){
  const items=getVisibleItems(read());
- /* Cargar y asociar las URL antes de mostrar las carátulas. Así el toque
-    del mando o de la pantalla siempre abre VLC dentro del gesto original. */
- const repos=[...new Set(items.filter(item=>!item.direct_url&&!item.directUrl&&!item.stream_url_manual&&!item.stream_url&&!item.url).map(item=>resolverRepoAllDebrid(item)).filter(Boolean))];
- await Promise.allSettled(repos.map(async repo=>{
-  const datasets=await cargarCatalogoAllDebrid(repo);
-  items.forEach(item=>{
-   if(resolverRepoAllDebrid(item)!==repo||item.direct_url||item.directUrl)return;
-   const direct=buscarEnlaceDirectoEnRegistros(datasets,item);
-   if(direct)item.direct_url=direct;
-  });
- }));
- if(version!==renderVersion)return;
- const all=read();
- let savedChanged=false;
- items.forEach(item=>{
-  const repo=resolverRepoAllDebrid(item);
-  if(!repo||!item.direct_url)return;
-  const magnet=String(item.magnetId||item.magnet_id||'');
-  const path=String(item.filePath||item.file_path||'');
-  const saved=all.find(x=>resolverRepoAllDebrid(x)===repo&&String(x.magnetId||x.magnet_id||'')===magnet&&String(x.filePath||x.file_path||'')===path);
-  if(saved&&saved.direct_url!==item.direct_url){saved.direct_url=item.direct_url;savedChanged=true;}
- });
- if(savedChanged)save(all);
+ /* Las URL directas ya viajan guardadas dentro de cada elemento. */
  root.replaceChildren();
  const header=document.getElementById('header');
  if(items[0])updateHero(items[0]);else header.style.backgroundImage='none';
