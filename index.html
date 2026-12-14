@@ -1247,5 +1247,42 @@ iniciarSharkTV();
 
 </script>
 
+
+<style id="sharktv-menu-show-all-options">
+/* Mostrar todas las opciones del menú simultáneamente, en cualquier orientación. */
+.header-top,
+.header.menu-visible .header-top{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.menu-viewport{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.menu{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  transform:none!important;
+  transition:none!important;
+}
+@media screen and (max-width:600px){
+  .menu-viewport{
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overflow-y:visible!important;
+    overflow-x:visible!important;
+  }
+  .menu{
+    transform:none!important;
+  }
+}
+</style>
+
 </body>
 </html>
