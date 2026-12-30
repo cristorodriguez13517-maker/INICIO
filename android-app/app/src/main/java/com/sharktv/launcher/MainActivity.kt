@@ -22,7 +22,7 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val startUrl = "https://cristorodriguez13517-maker.github.io/INICIO/"
-    private val youtubeRepos = setOf("SERIES", "PELICULAS", "KIDS")
+    private val youtubeRepos = setOf("SERIES", "PELICULAS", "KIDS", "PELICULAS-ESPEJO")
     private val vlcRepos = setOf("ALLDEBRID-SERIES", "ALLDEBRID-PELICULAS", "ALLDEBRID-KIDS")
 
     private fun currentRepo(): String {
